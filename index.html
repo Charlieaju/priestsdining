@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>사제관 식사 일정</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF8F4;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EFE8;
+      --border: #E5DED2;
+      --text: #27241F;
+      --muted: #706A5F;
+      --primary: #2F5D50;
+      --primary-hover: #254A40;
+      --primary-soft: #E5F0EC;
+      --eat-bg: #E5F3EC;
+      --eat-text: #1E6B47;
+      --eat-border: #A8D5BE;
+      --skip-bg: #FCECE9;
+      --skip-text: #B84A39;
+      --skip-border: #E8B5AC;
+      --maybe-bg: #FEF5E4;
+      --maybe-text: #B06A14;
+      --maybe-border: #EED09D;
+      --sunday: #B84A39;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .board-table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 680px;
+      table-layout: fixed;
+    }
+
+    .board-table th,
+    .board-table td {
+      border: 1px solid #D8D0C2;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .cell-btn {
+      width: 100%;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      transition: background-color 0.15s ease, transform 0.08s ease;
+      cursor: pointer;
+    }
+
+    .cell-btn:hover {
+      filter: brightness(0.96);
+    }
+
+    .cell-btn:active {
+      transform: scale(0.96);
+    }
+
+    .status-eat {
+      background-color: var(--eat-bg);
+      color: var(--eat-text);
+    }
+
+    .status-skip {
+      background-color: var(--skip-bg);
+      color: var(--skip-text);
+    }
+
+    .status-maybe {
+      background-color: var(--maybe-bg);
+      color: var(--maybe-text);
+    }
+
+    .status-empty {
+      background-color: #FFFFFF;
+      color: #A8A095;
+    }
+
+    .tab-active {
+      background-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .tab-inactive {
+      background-color: transparent;
+      color: var(--muted);
+    }
+
+    .tab-inactive:hover {
+      background-color: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .role-active {
+      background-color: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+
+    .memo-chip {
+      font-size: 10px;
+      line-height: 1.15;
+      color: #B84A39;
+      font-weight: 600;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 0 2px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .today-ring {
+      box-shadow: inset 0 0 0 2px #2F5D50;
+    }
+
+    @media (max-width: 640px) {
+      .cell-btn {
+        min-height: 48px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 border-b border-[#E5DED2] bg-[#FAF8F4]/95 backdrop-blur">
+    <div class="mx-auto max-w-5xl px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2F5D50] text-white shadow-sm">
+            <i data-lucide="utensils" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-bold leading-tight text-[#27241F] sm:text-lg">사제관 식사 일정</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 rounded-xl bg-[#EFEAE0] p-1">
+          <button type="button" data-tab="today" class="tab-btn rounded-lg px-3 py-1 text-xs font-semibold transition">오늘·이번주</button>
+          <button type="button" data-tab="board" class="tab-btn rounded-lg px-3 py-1 text-xs font-semibold transition">월간 일정</button>
+          <button type="button" data-tab="share" class="tab-btn rounded-lg px-3 py-1 text-xs font-semibold transition">단톡방 공유</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-4 py-4">
+    <!-- 월 이동 & 범례 -->
+    <section class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5DED2] bg-white px-4 py-3 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-prev-month" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5DED2] bg-[#FAF8F4] text-[#27241F] transition hover:bg-[#EFEAE0]" aria-label="이전 달">
+          <i data-lucide="chevron-left" class="h-4 w-4"></i>
+        </button>
+        <div class="min-w-[130px] text-center">
+          <div id="label-current-month" class="text-base font-bold text-[#27241F]">2026년 12월</div>
+        </div>
+        <button id="btn-next-month" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5DED2] bg-[#FAF8F4] text-[#27241F] transition hover:bg-[#EFEAE0]" aria-label="다음 달">
+          <i data-lucide="chevron-right" class="h-4 w-4"></i>
+        </button>
+        <button id="btn-go-today" type="button" class="ml-1 rounded-lg bg-[#E5F0EC] px-2.5 py-1.5 text-xs font-semibold text-[#2F5D50] transition hover:bg-[#D5E6DF]">
+          오늘
+        </button>
+        <span id="today-liturgical-badge"></span>
+      </div>
+
+    </section>
+
+    <!-- 탭 1: 오늘 · 이번주 -->
+    <section id="view-today" class="space-y-4">
+      <!-- 오늘의 식사 준비 요약 카드 -->
+      <p class="px-1 text-xs text-[#706A5F]"><strong>식사 · 안함 · 미정</strong> 중 하나를 선택해 주세요. 같은 버튼을 한 번 더 누르면 선택이 해제됩니다.</p>
+      <div class="grid gap-3 md:grid-cols-2" id="today-summary-grid"></div>
+
+      <!-- 빠른 체크 안내 & 이번 주 리스트 -->
+      <div class="rounded-2xl border border-[#E5DED2] bg-white p-4 shadow-sm">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-[#27241F] sm:text-base">일주일 식사 현황</h2>
+            <p class="mt-0.5 text-xs text-[#706A5F]">신부님들께서 일주일 식사 일정을 미리 표시해 주시면 감사하겠습니다.</p>
+          </div>
+          <button id="btn-quick-copy-today" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-[#2F5D50] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#254A40]">
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+            <span>오늘 복사</span>
+          </button>
+        </div>
+        <div id="week-cards-container" class="space-y-2.5"></div>
+      </div>
+
+    </section>
+
+    <!-- 탭 2: 월간 계획표 (화이트보드 스타일) -->
+    <section id="view-board" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5DED2] bg-[#FFFDF9] px-4 py-3 text-xs text-[#706A5F]">
+        <div class="flex items-center gap-2">
+          <i data-lucide="info" class="h-4 w-4 shrink-0 text-[#2F5D50]"></i>
+          <span>화이트보드와 같은 <strong>10일 단위 3단 표</strong>입니다. 각 칸을 누르면 <strong>식사 · 안함 · 미정</strong>을 바로 고르고 메모도 함께 남길 수 있습니다.</span>
+        </div>
+      </div>
+
+      <div id="board-blocks-container" class="space-y-4"></div>
+
+      <!-- 월간 통계 요약 -->
+      <div id="month-stats-bar" class="grid grid-cols-2 gap-3 sm:grid-cols-4"></div>
+    </section>
+
+    <!-- 탭 3: 단톡방 공유 & 데이터 백업 -->
+    <section id="view-share" class="hidden space-y-4">
+      <div class="grid gap-4 md:grid-cols-2">
+        <!-- 단톡방 메시지 생성기 -->
+        <div class="rounded-2xl border border-[#E5DED2] bg-white p-4 shadow-sm">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-[#27241F]">단톡방 공유 문구</h2>
+              <p class="text-xs text-[#706A5F]">카카오톡 세 분 단톡방에 그대로 붙여넣어 확인하세요.</p>
+            </div>
+            <div class="flex gap-1 rounded-lg bg-[#EFEAE0] p-0.5 text-[11px] font-semibold">
+              <button type="button" data-share-range="today" class="share-range-btn rounded-md px-2 py-1">오늘·내일</button>
+              <button type="button" data-share-range="week" class="share-range-btn rounded-md px-2 py-1">이번 주</button>
+              <button type="button" data-share-range="unanswered" class="share-range-btn rounded-md px-2 py-1">미입력 요청</button>
+            </div>
+          </div>
+
+          <textarea id="share-message-preview" readonly rows="11" class="w-full rounded-xl border border-[#E5DED2] bg-[#FAF8F4] p-3 text-xs leading-relaxed text-[#27241F] focus:outline-none"></textarea>
+
+          <button id="btn-copy-share-message" type="button" class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2F5D50] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#254A40]">
+            <i data-lucide="copy" class="h-4 w-4"></i>
+            <span>단톡방 문구 복사하기</span>
+          </button>
+        </div>
+
+        <!-- 데이터 저장 및 동기화 안내 -->
+        <div class="space-y-4">
+          <div class="rounded-2xl border border-[#E5DED2] bg-white p-4 shadow-sm">
+            <h2 class="text-sm font-bold text-[#27241F]">현재 달 데이터 백업 · 전달</h2>
+            <p class="mt-1 text-xs text-[#706A5F]">현재 버전은 사용 중인 기기 브라우저에 자동 저장됩니다. 다른 기기로 옮기거나 보관하려면 파일/코드로 내보내세요.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-[#E5DED2] bg-[#FAF8F4] px-3 py-2 text-xs font-semibold text-[#27241F] transition hover:bg-[#EFEAE0]">
+                <i data-lucide="download" class="h-3.5 w-3.5"></i>
+                <span>백업 파일 내려받기</span>
+              </button>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E5DED2] bg-[#FAF8F4] px-3 py-2 text-xs font-semibold text-[#27241F] transition hover:bg-[#EFEAE0]">
+                <i data-lucide="upload" class="h-3.5 w-3.5"></i>
+                <span>백업 파일 불러오기</span>
+                <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+              <button id="btn-reset-month" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B5AC] bg-[#FCECE9] px-3 py-2 text-xs font-semibold text-[#B84A39] transition hover:bg-[#F7DCD7]">
+                <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+                <span>이달 초기화</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-[#E5DED2] bg-[#FFFDF9] p-4 shadow-sm">
+            <h2 class="flex items-center gap-1.5 text-sm font-bold text-[#2F5D50]">
+              <i data-lucide="sparkles" class="h-4 w-4"></i>
+              <span>세 분 단톡방 실제 운영 추천 방식</span>
+            </h2>
+            <ul class="mt-2 space-y-2 text-xs text-[#4F4A42]">
+              <li class="flex gap-2">
+                <span class="font-bold text-[#2F5D50]">1.</span>
+                <span><strong>가장 쉬운 방법:</strong> 구글 시트(Google Sheets)에 이 표 모양을 만들고, 세 분 구글 계정만 편집 권한으로 공유해 단톡방 공지에 고정</span>
+              </li>
+              <li class="flex gap-2">
+                <span class="font-bold text-[#2F5D50]">2.</span>
+                <span><strong>앱처럼 쓰는 방법:</strong> 이 화면을 Firebase 무료 DB나 Supabase와 연결해 웹 주소(URL)로 배포하고, 스마트폰 홈 화면에 추가</span>
+              </li>
+              <li class="flex gap-2">
+                <span class="font-bold text-[#2F5D50]">3.</span>
+                <span><strong>실수 방지 팁:</strong> 변경할 때 단톡방에 <em>“단톡방 문구 복사”</em>로 한 줄씩만 남겨도 식복사님이 바로 확인하기 편합니다.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 상세 입력 모달 -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+    <div class="w-full max-w-md rounded-2xl border border-[#E5DED2] bg-white p-5 shadow-xl">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="modal-title" class="text-base font-bold text-[#27241F]">식사 여부 입력</h3>
+          <p id="modal-subtitle" class="text-xs text-[#706A5F]">날짜 · 끼니 · 신부님</p>
+        </div>
+        <button id="btn-close-modal" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-[#706A5F] hover:bg-[#F3EFE8]">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="mt-4">
+        <div class="mb-1.5 text-xs font-semibold text-[#706A5F]">식사 여부 선택</div>
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" data-modal-status="eat" class="modal-status-btn rounded-xl border border-[#E5DED2] py-2.5 text-xs font-bold transition">
+            <div class="text-base">O</div>
+            <div class="mt-0.5 text-[11px]">식사함</div>
+          </button>
+          <button type="button" data-modal-status="skip" class="modal-status-btn rounded-xl border border-[#E5DED2] py-2.5 text-xs font-bold transition">
+            <div class="text-base">X</div>
+            <div class="mt-0.5 text-[11px]">안 함</div>
+          </button>
+          <button type="button" data-modal-status="maybe" class="modal-status-btn rounded-xl border border-[#E5DED2] py-2.5 text-xs font-bold transition">
+            <div class="text-base">△</div>
+            <div class="mt-0.5 text-[11px]">미정</div>
+          </button>
+          <button type="button" data-modal-status="" class="modal-status-btn rounded-xl border border-[#E5DED2] py-2.5 text-xs font-bold transition">
+            <div class="text-base">-</div>
+            <div class="mt-0.5 text-[11px]">비우기</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <label for="modal-memo-input" class="mb-1.5 block text-xs font-semibold text-[#706A5F]">일정 메모 (빨간 글씨 표시)</label>
+        <input id="modal-memo-input" type="text" maxlength="24" placeholder="예: 요양원, 사제모임, 체나, 손님 1명" class="w-full rounded-xl border border-[#E5DED2] bg-[#FAF8F4] px-3 py-2 text-sm text-[#27241F] focus:border-[#2F5D50] focus:outline-none" />
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          <button type="button" class="memo-preset rounded-full border border-[#E5DED2] bg-white px-2.5 py-1 text-[11px] font-medium text-[#706A5F] hover:border-[#B84A39] hover:text-[#B84A39]">요양원</button>
+          <button type="button" class="memo-preset rounded-full border border-[#E5DED2] bg-white px-2.5 py-1 text-[11px] font-medium text-[#706A5F] hover:border-[#B84A39] hover:text-[#B84A39]">사제모임</button>
+          <button type="button" class="memo-preset rounded-full border border-[#E5DED2] bg-white px-2.5 py-1 text-[11px] font-medium text-[#706A5F] hover:border-[#B84A39] hover:text-[#B84A39]">체나</button>
+          <button type="button" class="memo-preset rounded-full border border-[#E5DED2] bg-white px-2.5 py-1 text-[11px] font-medium text-[#706A5F] hover:border-[#B84A39] hover:text-[#B84A39]">외출</button>
+          <button type="button" class="memo-preset rounded-full border border-[#E5DED2] bg-white px-2.5 py-1 text-[11px] font-medium text-[#706A5F] hover:border-[#B84A39] hover:text-[#B84A39]">손님 +1</button>
+          <button type="button" class="memo-preset rounded-full border border-[#E5DED2] bg-white px-2.5 py-1 text-[11px] font-medium text-[#706A5F] hover:border-[#B84A39] hover:text-[#B84A39]">지우기</button>
+        </div>
+      </div>
+
+      <label class="mt-4 flex cursor-pointer items-center gap-2 rounded-xl border border-[#E5DED2] bg-[#FAF8F4] px-3 py-2 text-xs text-[#27241F]">
+        <input id="modal-apply-both" type="checkbox" class="h-4 w-4 accent-[#2F5D50]" />
+        <span>주임신부님 · 보좌신부님 <strong>두 분 모두</strong> 같은 내용으로 적용</span>
+      </label>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="btn-cancel-modal" type="button" class="rounded-xl border border-[#E5DED2] bg-white px-4 py-2 text-xs font-semibold text-[#706A5F] hover:bg-[#F3EFE8]">취소</button>
+        <button id="btn-save-modal" type="button" class="rounded-xl bg-[#2F5D50] px-5 py-2 text-xs font-semibold text-white hover:bg-[#254A40]">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 확인 모달 (이달 초기화용) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+    <div class="w-full max-w-sm rounded-2xl border border-[#E5DED2] bg-white p-5 shadow-xl">
+      <h3 class="text-base font-bold text-[#27241F]">이달 기록 초기화</h3>
+      <p id="confirm-modal-text" class="mt-2 text-xs text-[#706A5F]">선택한 달의 모든 표시와 메모가 지워집니다. 계속하시겠어요?</p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="rounded-xl border border-[#E5DED2] bg-white px-4 py-2 text-xs font-semibold text-[#706A5F]">취소</button>
+        <button id="btn-confirm-ok" type="button" class="rounded-xl bg-[#B84A39] px-4 py-2 text-xs font-semibold text-white">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#27241F] px-4 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-200"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'rectory_meal_planner_v2';
+      const TODAY = { year: 2026, month: 12, day: 28 };
+      const WEEKDAYS = ['주일', '월', '화', '수', '목', '금', '토'];
+      const STATUS_ORDER = ['', 'eat', 'skip', 'maybe'];
+      const STATUS_META = {
+        '': { symbol: '', label: '미입력', short: '-', cls: 'status-empty' },
+        eat: { symbol: 'O', label: '식사함', short: 'O', cls: 'status-eat' },
+        skip: { symbol: 'X', label: '안 함', short: 'X', cls: 'status-skip' },
+        maybe: { symbol: '△', label: '미정', short: '△', cls: 'status-maybe' }
+      };
+      const ROLE_NAMES = {
+        cook: '식복사님',
+        pastor: '주임신부님',
+        vicar: '보좌신부님'
+      };
+      const MEAL_NAMES = {
+        lunch: '점심',
+        dinner: '저녁'
+      };
+
+      // 첨부된 '10월 식사 계획표' 화이트보드 사진에서 옮긴 2026년 10월 데이터
+      const OCTOBER_PHOTO_SAMPLE = {
+        '2026-10-01': {
+          pastor: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } },
+          vicar: { lunch: { status: 'skip', memo: '' } }
+        },
+        '2026-10-02': {
+          pastor: { lunch: { status: 'skip', memo: '' } },
+          vicar: { dinner: { status: 'skip', memo: '' } }
+        },
+        '2026-10-03': {
+          pastor: { lunch: { status: 'skip', memo: '요양원' } },
+          vicar: { lunch: { status: 'skip', memo: '요양원' } }
+        },
+        '2026-10-04': {
+          vicar: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'maybe', memo: '' } }
+        },
+        '2026-10-06': {
+          pastor: { lunch: { status: 'skip', memo: '' } }
+        },
+        '2026-10-07': {
+          pastor: { dinner: { status: 'skip', memo: '' } },
+          vicar: { dinner: { status: 'skip', memo: '' } }
+        },
+        '2026-10-08': {
+          pastor: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } },
+          vicar: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } }
+        },
+        '2026-10-09': {
+          vicar: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } }
+        },
+        '2026-10-10': {
+          pastor: { dinner: { status: 'skip', memo: '' } },
+          vicar: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } }
+        },
+        '2026-10-11': {
+          pastor: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } },
+          vicar: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } }
+        },
+        '2026-10-13': {
+          pastor: { lunch: { status: 'eat', memo: '사제일정' } }
+        },
+        '2026-10-14': {
+          vicar: { lunch: { status: 'skip', memo: '' } }
+        },
+        '2026-10-15': {
+          pastor: { lunch: { status: 'skip', memo: '체나' }, dinner: { status: 'eat', memo: '' } },
+          vicar: { lunch: { status: '', memo: '체나' } }
+        },
+        '2026-10-17': {
+          pastor: { lunch: { status: '', memo: '요양원' } },
+          vicar: { lunch: { status: '', memo: '요양원' } }
+        }
+      };
+
+
+      // 2026년 12월 한 달 예시 데이터 (월간 일정 출력 확인용)
+      const DECEMBER_SAMPLE = {
+        '2026-12-01': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '외출' } } },
+        '2026-12-02': { pastor: { lunch: { status: 'skip', memo: '사제모임' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-03': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-04': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } } },
+        '2026-12-05': { pastor: { lunch: { status: 'skip', memo: '요양원' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'skip', memo: '요양원' }, dinner: { status: 'maybe', memo: '' } } },
+        '2026-12-06': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } }, vicar: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } } },
+        '2026-12-07': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-08': { pastor: { lunch: { status: 'eat', memo: '대림특강' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '외출' } } },
+        '2026-12-09': { pastor: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-10': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-11': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '손님+1' } }, vicar: { lunch: { status: 'skip', memo: '체나' }, dinner: { status: 'eat', memo: '손님+1' } } },
+        '2026-12-12': { pastor: { lunch: { status: 'skip', memo: '요양원' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'skip', memo: '요양원' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-13': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } } },
+        '2026-12-14': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'maybe', memo: '' } } },
+        '2026-12-15': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '판공성사' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '판공성사' } } },
+        '2026-12-16': { pastor: { lunch: { status: 'skip', memo: '사제모임' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'skip', memo: '사제모임' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-17': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-18': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '외출' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-19': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } } },
+        '2026-12-20': { pastor: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } } },
+        '2026-12-21': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-22': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'maybe', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-23': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'skip', memo: '외출' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-24': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '성탄전야' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '성탄전야' } } },
+        '2026-12-25': { pastor: { lunch: { status: 'eat', memo: '성탄미사' }, dinner: { status: 'skip', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '성탄미사' }, dinner: { status: 'skip', memo: '' } } },
+        '2026-12-26': { pastor: { lunch: { status: 'skip', memo: '요양원' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'skip', memo: '요양원' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-27': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } } },
+        '2026-12-28': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '외출' } } },
+        '2026-12-29': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'maybe', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
+        '2026-12-30': { pastor: { lunch: { status: 'skip', memo: '송년모임' }, dinner: { status: 'skip', memo: '송년모임' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '송년모임' } } },
+        '2026-12-31': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '송년미사' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '송년미사' } } }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && parsed.entries) {
+              return parsed;
+            }
+          }
+        } catch (err) {
+          // localStorage unavailable
+        }
+        return {
+          role: 'cook',
+          tab: 'today',
+          shareRange: 'today',
+          year: TODAY.year,
+          month: TODAY.month,
+          entries: Object.assign({}, JSON.parse(JSON.stringify(OCTOBER_PHOTO_SAMPLE)), JSON.parse(JSON.stringify(DECEMBER_SAMPLE))),
+          history: [
+            {
+              ts: '예시 데이터',
+              actor: '식복사님',
+              text: '첨부하신 10월 화이트보드 식사 계획표를 불러왔습니다.'
+            }
+          ]
+        };
+      }
+
+      const state = loadState();
+      let editingTarget = null;
+      let modalDraftStatus = '';
+      let toastTimer = null;
+      let lastCopySnapshot = null; // 오늘 복사 원복용 스냅샷
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // ignore storage quota errors
+        }
+      }
+
+
+      // 한국 천주교 전례력 (2026.12.20 ~ 2027.01.03 확인된 축일)
+      const LITURGICAL_DAYS = {
+        '2026-12-20': { color: '자', name: '대림 제4주일' },
+        '2026-12-25': { color: '백', name: '주님 성탄 대축일' },
+        '2026-12-26': { color: '홍', name: '성 스테파노 첫 순교자 축일' },
+        '2026-12-27': { color: '백', name: '예수, 마리아, 요셉의 성가정 축일' },
+        '2026-12-28': { color: '홍', name: '죄 없는 아기 순교자들 축일' },
+        '2026-12-29': { color: '백', name: '성탄 팔일 축제 제5일' },
+        '2026-12-30': { color: '백', name: '성탄 팔일 축제 제6일' },
+        '2026-12-31': { color: '백', name: '성탄 팔일 축제 제7일' },
+        '2027-01-01': { color: '백', name: '천주의 성모 마리아 대축일' },
+        '2027-01-02': { color: '백', name: '성 대 바실리오와 나지안조의 성 그레고리오 주교 학자 기념일' },
+        '2027-01-03': { color: '백', name: '주님 공현 대축일' }
+      };
+
+      function liturgicalBadgeHtml(key) {
+        const lit = LITURGICAL_DAYS[key];
+        if (!lit) return '';
+        let styleCls = 'border-[#E5DED2] bg-white text-[#706A5F]';
+        if (lit.color === '홍') styleCls = 'border-[#E8B5AC] bg-[#FCECE9] text-[#B84A39]';
+        else if (lit.color === '백') styleCls = 'border-[#DDD4C2] bg-[#FFFDF7] text-[#5C5343]';
+        else if (lit.color === '자') styleCls = 'border-[#CBB8DC] bg-[#F3EDF8] text-[#5E3F7D]';
+        return `<span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${styleCls}"><span>[${lit.color}]</span><span>${escapeHtml(lit.name)}</span></span>`;
+      }
+
+      function pad(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function dateKey(year, month, day) {
+        return year + '-' + pad(month) + '-' + pad(day);
+      }
+
+      function getDaysInMonth(year, month) {
+        return new Date(year, month, 0).getDate();
+      }
+
+      function getWeekday(year, month, day) {
+        return new Date(year, month - 1, day).getDay();
+      }
+
+      function getCell(key, priest, meal) {
+        const dayObj = state.entries[key];
+        if (!dayObj || !dayObj[priest] || !dayObj[priest][meal]) {
+          return { status: '', memo: '' };
+        }
+        return {
+          status: dayObj[priest][meal].status || '',
+          memo: dayObj[priest][meal].memo || ''
+        };
+      }
+
+      function setCell(key, priest, meal, status, memo) {
+        if (!state.entries[key]) state.entries[key] = {};
+        if (!state.entries[key][priest]) state.entries[key][priest] = {};
+        if (!status && !memo) {
+          delete state.entries[key][priest][meal];
+          if (Object.keys(state.entries[key][priest]).length === 0) {
+            delete state.entries[key][priest];
+          }
+          if (Object.keys(state.entries[key]).length === 0) {
+            delete state.entries[key];
+          }
+        } else {
+          state.entries[key][priest][meal] = { status: status || '', memo: (memo || '').trim() };
+        }
+      }
+
+      function addHistory(text) {
+        const now = new Date();
+        const ts = pad(now.getHours()) + ':' + pad(now.getMinutes());
+        state.history.unshift({
+          ts,
+          actor: ROLE_NAMES[state.role] || '식복사님',
+          text
+        });
+        if (state.history.length > 10) {
+          state.history = state.history.slice(0, 10);
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2000);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(successMsg),
+            () => fallbackCopy(text, successMsg)
+          );
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (err) {
+          showToast('복사에 실패했습니다. 문구를 직접 선택해 복사해 주세요.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function setStatusDirectly(year, month, day, priest, meal, targetStatus) {
+        lastCopySnapshot = null;
+        const key = dateKey(year, month, day);
+        const cur = getCell(key, priest, meal);
+        const nextStatus = (cur.status === targetStatus) ? '' : targetStatus;
+        setCell(key, priest, meal, nextStatus, cur.memo);
+        addHistory(month + '/' + day + ' ' + ROLE_NAMES[priest] + ' ' + MEAL_NAMES[meal] + ' → ' + STATUS_META[nextStatus].label);
+        saveState();
+        render();
+      }
+
+      function renderChoiceButtons(y, m, d, priest, meal, currentStatus, compact) {
+        const opts = [
+          { key: 'eat', label: '식사', activeCls: 'bg-[#1E6B47] text-white border-[#1E6B47]' },
+          { key: 'skip', label: '안함', activeCls: 'bg-[#B84A39] text-white border-[#B84A39]' },
+          { key: 'maybe', label: '미정', activeCls: 'bg-[#B06A14] text-white border-[#B06A14]' }
+        ];
+        const padCls = compact ? 'py-1.5 text-[11px]' : 'py-2 text-xs';
+        return '<div class="grid grid-cols-3 gap-1">' + opts.map((o) => {
+          const isActive = currentStatus === o.key;
+          const cls = isActive
+            ? o.activeCls + ' font-bold shadow-sm'
+            : 'bg-white text-[#706A5F] border-[#E5DED2] hover:bg-[#F3EFE8] font-medium';
+          return `<button type="button" data-set-status="${y}-${m}-${d}-${priest}-${meal}-${o.key}" class="rounded-lg border px-1.5 ${padCls} transition ${cls}" aria-pressed="${isActive}">${o.label}</button>`;
+        }).join('') + '</div>';
+      }
+
+      function openEditModal(year, month, day, priest, meal) {
+        editingTarget = { year, month, day, priest, meal };
+        const key = dateKey(year, month, day);
+        const cur = getCell(key, priest, meal);
+        const wd = WEEKDAYS[getWeekday(year, month, day)];
+        modalDraftStatus = cur.status;
+
+        document.getElementById('modal-title').textContent = ROLE_NAMES[priest] + ' · ' + MEAL_NAMES[meal];
+        document.getElementById('modal-subtitle').textContent = year + '년 ' + month + '월 ' + day + '일 (' + wd + ')';
+        document.getElementById('modal-memo-input').value = cur.memo;
+        document.getElementById('modal-apply-both').checked = false;
+        syncModalStatusButtons();
+
+        const modal = document.getElementById('edit-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeEditModal() {
+        const modal = document.getElementById('edit-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        editingTarget = null;
+      }
+
+      function syncModalStatusButtons() {
+        document.querySelectorAll('.modal-status-btn').forEach((btn) => {
+          const val = btn.getAttribute('data-modal-status');
+          btn.classList.remove('status-eat', 'status-skip', 'status-maybe', 'status-empty', 'ring-2', 'ring-[#2F5D50]', 'border-[#2F5D50]');
+          if (val === modalDraftStatus) {
+            btn.classList.add(STATUS_META[val].cls, 'ring-2', 'ring-[#2F5D50]', 'border-[#2F5D50]');
+          } else {
+            btn.classList.add('bg-[#FAF8F4]', 'text-[#706A5F]');
+          }
+        });
+      }
+
+      function getMealCountInfo(key, meal) {
+        const p = getCell(key, 'pastor', meal);
+        const v = getCell(key, 'vicar', meal);
+        let eat = 0;
+        let skip = 0;
+        let maybe = 0;
+        let empty = 0;
+        [p, v].forEach((c) => {
+          if (c.status === 'eat') eat++;
+          else if (c.status === 'skip') skip++;
+          else if (c.status === 'maybe') maybe++;
+          else empty++;
+        });
+        return { eat, skip, maybe, empty, p, v };
+      }
+
+      function renderTodaySummary() {
+        const container = document.getElementById('today-summary-grid');
+        const key = dateKey(TODAY.year, TODAY.month, TODAY.day);
+        const wd = WEEKDAYS[getWeekday(TODAY.year, TODAY.month, TODAY.day)];
+
+        const cards = ['lunch', 'dinner'].map((meal) => {
+          const info = getMealCountInfo(key, meal);
+          const mealLabel = MEAL_NAMES[meal];
+          const icon = meal === 'lunch' ? 'sun' : 'moon';
+          return `
+            <div class="rounded-2xl border border-[#E5DED2] bg-white p-4 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <div class="inline-flex items-center gap-1.5 text-sm font-bold text-[#27241F]">
+                  <i data-lucide="${icon}" class="h-4 w-4 text-[#2F5D50]"></i>
+                  <span>${mealLabel}</span>
+                </div>
+                <div class="shrink-0 rounded-xl bg-[#E5F0EC] px-2.5 py-1 text-xs font-bold text-[#2F5D50]">
+                  ${info.eat} / 2명
+                </div>
+              </div>
+              <div class="mt-3 space-y-2">
+                ${['pastor', 'vicar'].map((priest) => {
+                  const c = getCell(key, priest, meal);
+                  return `
+                    <div class="rounded-xl border border-[#E5DED2] bg-[#FAF8F4] p-2.5">
+                      <div class="mb-2 flex items-center justify-between gap-2">
+                        <div class="flex min-w-0 items-center gap-1.5">
+                          <span class="text-xs font-bold text-[#27241F]">${ROLE_NAMES[priest]}</span>
+                          ${c.memo ? `<span class="truncate rounded-full bg-[#FCECE9] px-2 py-0.5 text-[10px] font-semibold text-[#B84A39]">${escapeHtml(c.memo)}</span>` : ''}
+                        </div>
+                        <button type="button" data-open-modal="${TODAY.year}-${TODAY.month}-${TODAY.day}-${priest}-${meal}" class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5DED2] bg-white px-2 py-0.5 text-[11px] font-medium text-[#706A5F] hover:bg-[#F3EFE8]">
+                          <i data-lucide="${c.memo ? 'sticky-note' : 'pencil'}" class="h-3 w-3 ${c.memo ? 'text-[#B84A39]' : ''}"></i>
+                          <span>메모</span>
+                        </button>
+                      </div>
+                      ${renderChoiceButtons(TODAY.year, TODAY.month, TODAY.day, priest, meal, c.status, false)}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = cards;
+      }
+
+      function renderWeekCards() {
+        const container = document.getElementById('week-cards-container');
+        const rows = [];
+        const base = new Date(TODAY.year, TODAY.month - 1, TODAY.day);
+
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+          const y = d.getFullYear();
+          const m = d.getMonth() + 1;
+          const day = d.getDate();
+          const wdIdx = d.getDay();
+          const wd = WEEKDAYS[wdIdx];
+          const key = dateKey(y, m, day);
+          const isToday = i === 0;
+          const isSun = wdIdx === 0;
+
+          rows.push(`
+            <div class="rounded-xl border ${isToday ? 'border-[#2F5D50] bg-[#F7FBF9]' : 'border-[#E5DED2] bg-[#FAF8F4]'} p-3">
+              <div class="mb-2 flex items-center justify-between">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-sm font-bold ${isSun ? 'text-[#B84A39]' : 'text-[#27241F]'}">${m}/${day} (${wd})</span>
+                  ${liturgicalBadgeHtml(key)}
+                  ${isToday ? '<span class="rounded-full bg-[#2F5D50] px-2 py-0.5 text-[10px] font-bold text-white">오늘</span>' : ''}
+                </div>
+                <div class="text-[11px] font-medium text-[#706A5F]">
+                  점심 ${getMealCountInfo(key, 'lunch').eat}명 · 저녁 ${getMealCountInfo(key, 'dinner').eat}명
+                </div>
+              </div>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                ${['pastor', 'vicar'].map((priest) => `
+                  <div class="rounded-xl border border-[#E5DED2] bg-white p-2.5">
+                    <div class="mb-2 text-xs font-bold text-[#27241F]">${ROLE_NAMES[priest]}</div>
+                    <div class="space-y-2">
+                      ${['lunch', 'dinner'].map((meal) => {
+                        const c = getCell(key, priest, meal);
+                        return `
+                          <div>
+                            <div class="mb-1 flex items-center justify-between gap-2">
+                              <div class="flex min-w-0 items-center gap-1.5">
+                                <span class="text-[11px] font-semibold text-[#706A5F]">${MEAL_NAMES[meal]}</span>
+                                ${c.memo ? `<span class="truncate text-[10px] font-semibold text-[#B84A39]">${escapeHtml(c.memo)}</span>` : ''}
+                              </div>
+                              <button type="button" data-open-modal="${y}-${m}-${day}-${priest}-${meal}" class="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium text-[#706A5F] hover:text-[#2F5D50]" title="메모 입력">
+                                <i data-lucide="${c.memo ? 'sticky-note' : 'pencil'}" class="h-3 w-3 ${c.memo ? 'text-[#B84A39]' : ''}"></i>
+                                <span>메모</span>
+                              </button>
+                            </div>
+                            ${renderChoiceButtons(y, m, day, priest, meal, c.status, true)}
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `);
+        }
+
+        container.innerHTML = rows.join('');
+      }
+
+      function renderBoard() {
+        const container = document.getElementById('board-blocks-container');
+        const daysInMonth = getDaysInMonth(state.year, state.month);
+        const ranges = [
+          { start: 1, end: 10 },
+          { start: 11, end: 20 },
+          { start: 21, end: daysInMonth }
+        ];
+
+        container.innerHTML = ranges.map((range) => {
+          const days = [];
+          for (let d = range.start; d <= range.end; d++) days.push(d);
+
+          return `
+            <div class="overflow-hidden rounded-2xl border border-[#D8D0C2] bg-white shadow-sm">
+              <div class="overflow-x-auto">
+                <table class="board-table">
+                  <colgroup>
+                    <col style="width: 78px;" />
+                    ${days.map(() => '<col style="width: 38px;" /><col style="width: 38px;" />').join('')}
+                  </colgroup>
+                  <thead>
+                    <tr class="bg-[#F3EFE8] text-xs font-bold text-[#27241F]">
+                      <th class="py-1.5">날짜</th>
+                      ${days.map((d) => {
+                        const isToday = state.year === TODAY.year && state.month === TODAY.month && d === TODAY.day;
+                        return `<th colspan="2" class="py-1.5 ${isToday ? 'bg-[#E5F0EC] text-[#2F5D50]' : ''}">${d}</th>`;
+                      }).join('')}
+                    </tr>
+                    <tr class="bg-[#FAF8F4] text-xs font-bold">
+                      <th class="py-1.5 text-[#706A5F]">요일</th>
+                      ${days.map((d) => {
+                        const wdIdx = getWeekday(state.year, state.month, d);
+                        return `<th colspan="2" class="py-1.5 ${wdIdx === 0 ? 'text-[#B84A39]' : 'text-[#27241F]'}">${WEEKDAYS[wdIdx]}</th>`;
+                      }).join('')}
+                    </tr>
+                    <tr class="bg-[#FAF8F4] text-[10px] font-semibold text-[#706A5F]">
+                      <th class="py-1">식사</th>
+                      ${days.map(() => '<th class="py-1">점심</th><th class="py-1">저녁</th>').join('')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${['pastor', 'vicar'].map((priest) => `
+                      <tr>
+                        <th class="bg-[#F3EFE8] px-1 py-2 text-[11px] font-bold text-[#27241F]">${ROLE_NAMES[priest]}</th>
+                        ${days.map((d) => {
+                          const key = dateKey(state.year, state.month, d);
+                          const isToday = state.year === TODAY.year && state.month === TODAY.month && d === TODAY.day;
+                          return ['lunch', 'dinner'].map((meal) => {
+                            const c = getCell(key, priest, meal);
+                            const meta = STATUS_META[c.status];
+                            return `
+                              <td class="p-0 ${isToday ? 'today-ring' : ''}">
+                                <button type="button" data-board-cell="${state.year}-${state.month}-${d}-${priest}-${meal}" class="cell-btn ${meta.cls}" title="${state.month}/${d} ${ROLE_NAMES[priest]} ${MEAL_NAMES[meal]} (${meta.label}${c.memo ? ' · ' + escapeHtml(c.memo) : ''})">
+                                  <span class="text-base font-bold leading-none">${meta.symbol}</span>
+                                  ${c.memo ? `<span class="memo-chip">${escapeHtml(c.memo)}</span>` : ''}
+                                </button>
+                              </td>
+                            `;
+                          }).join('');
+                        }).join('')}
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // 월간 통계
+        let eatCount = 0;
+        let skipCount = 0;
+        let maybeCount = 0;
+        let memoCount = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = dateKey(state.year, state.month, d);
+          ['pastor', 'vicar'].forEach((p) => {
+            ['lunch', 'dinner'].forEach((m) => {
+              const c = getCell(key, p, m);
+              if (c.status === 'eat') eatCount++;
+              else if (c.status === 'skip') skipCount++;
+              else if (c.status === 'maybe') maybeCount++;
+              if (c.memo) memoCount++;
+            });
+          });
+        }
+
+        document.getElementById('month-stats-bar').innerHTML = `
+          <div class="rounded-xl border border-[#A8D5BE] bg-[#E5F3EC] p-3 text-center">
+            <div class="text-[11px] font-semibold text-[#1E6B47]">식사함 (O)</div>
+            <div class="mt-0.5 text-xl font-bold text-[#1E6B47]">${eatCount}끼</div>
+          </div>
+          <div class="rounded-xl border border-[#E8B5AC] bg-[#FCECE9] p-3 text-center">
+            <div class="text-[11px] font-semibold text-[#B84A39]">안 함 (X)</div>
+            <div class="mt-0.5 text-xl font-bold text-[#B84A39]">${skipCount}끼</div>
+          </div>
+          <div class="rounded-xl border border-[#EED09D] bg-[#FEF5E4] p-3 text-center">
+            <div class="text-[11px] font-semibold text-[#B06A14]">미정 (△)</div>
+            <div class="mt-0.5 text-xl font-bold text-[#B06A14]">${maybeCount}끼</div>
+          </div>
+          <div class="rounded-xl border border-[#E5DED2] bg-white p-3 text-center">
+            <div class="text-[11px] font-semibold text-[#706A5F]">메모 일정</div>
+            <div class="mt-0.5 text-xl font-bold text-[#27241F]">${memoCount}건</div>
+          </div>
+        `;
+      }
+
+      function buildShareMessage(range) {
+        const lines = [];
+        const base = new Date(TODAY.year, TODAY.month - 1, TODAY.day);
+
+        function formatDayLine(dObj) {
+          const y = dObj.getFullYear();
+          const m = dObj.getMonth() + 1;
+          const day = dObj.getDate();
+          const wd = WEEKDAYS[dObj.getDay()];
+          const key = dateKey(y, m, day);
+          const formatPriest = (priest) => {
+            const l = getCell(key, priest, 'lunch');
+            const dn = getCell(key, priest, 'dinner');
+            const ls = (STATUS_META[l.status].short) + (l.memo ? '(' + l.memo + ')' : '');
+            const ds = (STATUS_META[dn.status].short) + (dn.memo ? '(' + dn.memo + ')' : '');
+            return ROLE_NAMES[priest] + ': 점심 ' + ls + ' / 저녁 ' + ds;
+          };
+          return '[' + m + '/' + day + ' ' + wd + ']\n· ' + formatPriest('pastor') + '\n· ' + formatPriest('vicar');
+        }
+
+        if (range === 'today') {
+          lines.push('📋 사제관 식사 현황 안내');
+          lines.push('');
+          const tomorrow = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1);
+          lines.push(formatDayLine(base));
+          lines.push('');
+          lines.push(formatDayLine(tomorrow));
+          lines.push('');
+          lines.push('※ 변경 사항이 있으시면 단톡방이나 계획표에 반영 부탁드립니다.');
+        } else if (range === 'week') {
+          lines.push('📅 이번 주 사제관 식사 일정');
+          lines.push('');
+          for (let i = 0; i < 7; i++) {
+            const dObj = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+            lines.push(formatDayLine(dObj));
+            if (i < 6) lines.push('');
+          }
+          lines.push('');
+          lines.push('기호: O 식사 / X 안 함 / △ 미정 / - 미입력');
+        } else {
+          lines.push('🙏 신부님 식사 여부 확인 요청');
+          lines.push('');
+          const missing = [];
+          for (let i = 0; i < 3; i++) {
+            const dObj = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+            const y = dObj.getFullYear();
+            const m = dObj.getMonth() + 1;
+            const day = dObj.getDate();
+            const wd = WEEKDAYS[dObj.getDay()];
+            const key = dateKey(y, m, day);
+            ['pastor', 'vicar'].forEach((p) => {
+              const empties = [];
+              ['lunch', 'dinner'].forEach((meal) => {
+                const c = getCell(key, p, meal);
+                if (!c.status || c.status === 'maybe') {
+                  empties.push(MEAL_NAMES[meal] + (c.status === 'maybe' ? '(미정)' : ''));
+                }
+              });
+              if (empties.length) {
+                missing.push('· ' + m + '/' + day + '(' + wd + ') ' + ROLE_NAMES[p] + ' - ' + empties.join(', '));
+              }
+            });
+          }
+          if (missing.length) {
+            lines.push('아래 일정의 식사 여부를 알려주시면 준비에 도움이 됩니다:');
+            lines.push(...missing);
+          } else {
+            lines.push('향후 3일간 모든 식사 여부가 확인되었습니다. 감사합니다!');
+          }
+        }
+        return lines.join('\n');
+      }
+
+      function renderShare() {
+        document.querySelectorAll('.share-range-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-share-range') === state.shareRange;
+          btn.className = 'share-range-btn rounded-md px-2 py-1 transition ' + (active ? 'bg-white text-[#2F5D50] shadow-sm' : 'text-[#706A5F]');
+        });
+        document.getElementById('share-message-preview').value = buildShareMessage(state.shareRange);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function render() {
+        // 탭 버튼 및 섹션 표시
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-tab') === state.tab;
+          btn.classList.toggle('tab-active', active);
+          btn.classList.toggle('tab-inactive', !active);
+        });
+        document.getElementById('view-today').classList.toggle('hidden', state.tab !== 'today');
+        document.getElementById('view-board').classList.toggle('hidden', state.tab !== 'board');
+        document.getElementById('view-share').classList.toggle('hidden', state.tab !== 'share');
+
+        // 월 라벨
+        document.getElementById('label-current-month').textContent = state.year + '년 ' + state.month + '월';
+        const todayWd = WEEKDAYS[getWeekday(TODAY.year, TODAY.month, TODAY.day)];
+        document.getElementById('btn-go-today').textContent = '오늘(' + TODAY.month + '/' + TODAY.day + ' ' + todayWd + ')';
+        document.getElementById('today-liturgical-badge').innerHTML = liturgicalBadgeHtml(dateKey(TODAY.year, TODAY.month, TODAY.day));
+
+        renderTodaySummary();
+        renderWeekCards();
+        renderBoard();
+        renderShare();
+
+        const copyBtn = document.getElementById('btn-quick-copy-today');
+        if (copyBtn) {
+          if (lastCopySnapshot) {
+            copyBtn.innerHTML = '<i data-lucide="undo-2" class="h-3.5 w-3.5"></i><span>복사 원복</span>';
+            copyBtn.className = 'inline-flex items-center gap-1.5 rounded-xl bg-[#B84A39] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#9C3E30]';
+          } else {
+            copyBtn.innerHTML = '<i data-lucide="copy" class="h-3.5 w-3.5"></i><span>오늘 복사</span>';
+            copyBtn.className = 'inline-flex items-center gap-1.5 rounded-xl bg-[#2F5D50] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#254A40]';
+          }
+        }
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function parseTarget(str) {
+        const parts = str.split('-');
+        return {
+          year: Number(parts[0]),
+          month: Number(parts[1]),
+          day: Number(parts[2]),
+          priest: parts[3],
+          meal: parts[4]
+        };
+      }
+
+      // 이벤트 바인딩
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tab = btn.getAttribute('data-tab');
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('btn-prev-month').addEventListener('click', () => {
+        state.month -= 1;
+        if (state.month < 1) {
+          state.month = 12;
+          state.year -= 1;
+        }
+        state.tab = 'board';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-next-month').addEventListener('click', () => {
+        state.month += 1;
+        if (state.month > 12) {
+          state.month = 1;
+          state.year += 1;
+        }
+        state.tab = 'board';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-go-today').addEventListener('click', () => {
+        state.year = TODAY.year;
+        state.month = TODAY.month;
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-quick-copy-today').addEventListener('click', () => {
+        if (lastCopySnapshot) {
+          lastCopySnapshot.forEach((prev) => {
+            setCell(prev.key, prev.priest, prev.meal, prev.status, prev.memo);
+          });
+          lastCopySnapshot = null;
+          saveState();
+          render();
+          showToast('오늘 복사를 원복했습니다.');
+          return;
+        }
+
+        const todayKey = dateKey(TODAY.year, TODAY.month, TODAY.day);
+        const todaySelections = [];
+        ['pastor', 'vicar'].forEach((priest) => {
+          ['lunch', 'dinner'].forEach((meal) => {
+            const c = getCell(todayKey, priest, meal);
+            if (c.status) {
+              todaySelections.push({ priest, meal, status: c.status, memo: c.memo });
+            }
+          });
+        });
+
+        if (todaySelections.length === 0) {
+          showToast('오늘 식사 여부를 먼저 선택해 주세요.');
+          return;
+        }
+
+        const base = new Date(TODAY.year, TODAY.month - 1, TODAY.day);
+        let filledCount = 0;
+        const filledDays = new Set();
+        const snapshot = [];
+
+        for (let i = 1; i < 7; i++) {
+          const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+          const key = dateKey(d.getFullYear(), d.getMonth() + 1, d.getDate());
+          todaySelections.forEach((sel) => {
+            const cur = getCell(key, sel.priest, sel.meal);
+            if (!cur.status) {
+              snapshot.push({ key, priest: sel.priest, meal: sel.meal, status: cur.status, memo: cur.memo });
+              setCell(key, sel.priest, sel.meal, sel.status, cur.memo || sel.memo);
+              filledCount++;
+              filledDays.add((d.getMonth() + 1) + '/' + d.getDate());
+            }
+          });
+        }
+
+        if (filledCount === 0) {
+          showToast('적용할 미선택 요일이 없습니다.');
+          return;
+        }
+
+        lastCopySnapshot = snapshot;
+        addHistory('오늘 선택을 미선택 요일 ' + filledDays.size + '일(' + filledCount + '칸)에 적용했습니다.');
+        saveState();
+        render();
+        showToast('오늘 선택을 ' + filledDays.size + '일에 적용했습니다. 한 번 더 누르면 원복됩니다.');
+      });
+
+      document.getElementById('btn-copy-share-message').addEventListener('click', () => {
+        copyText(buildShareMessage(state.shareRange), '단톡방 공유 문구를 복사했습니다.');
+      });
+
+      document.querySelectorAll('.share-range-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.shareRange = btn.getAttribute('data-share-range');
+          saveState();
+          renderShare();
+        });
+      });
+
+      // 위임 클릭: 오늘/이번주/월간표 셀
+      document.addEventListener('click', (e) => {
+        const setBtn = e.target.closest('[data-set-status]');
+        if (setBtn) {
+          const parts = setBtn.getAttribute('data-set-status').split('-');
+          setStatusDirectly(Number(parts[0]), Number(parts[1]), Number(parts[2]), parts[3], parts[4], parts[5]);
+          return;
+        }
+        const modalBtn = e.target.closest('[data-open-modal]');
+        if (modalBtn) {
+          const t = parseTarget(modalBtn.getAttribute('data-open-modal'));
+          openEditModal(t.year, t.month, t.day, t.priest, t.meal);
+          return;
+        }
+        const boardBtn = e.target.closest('[data-board-cell]');
+        if (boardBtn) {
+          const t = parseTarget(boardBtn.getAttribute('data-board-cell'));
+          openEditModal(t.year, t.month, t.day, t.priest, t.meal);
+        }
+      });
+
+      // 모달 제어
+      document.querySelectorAll('.modal-status-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modalDraftStatus = btn.getAttribute('data-modal-status');
+          syncModalStatusButtons();
+        });
+      });
+
+      document.querySelectorAll('.memo-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.textContent.trim();
+          const input = document.getElementById('modal-memo-input');
+          input.value = val === '지우기' ? '' : val;
+        });
+      });
+
+      document.getElementById('btn-close-modal').addEventListener('click', closeEditModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeEditModal);
+      document.getElementById('btn-save-modal').addEventListener('click', () => {
+        if (!editingTarget) return;
+        const { year, month, day, priest, meal } = editingTarget;
+        const key = dateKey(year, month, day);
+        const memo = document.getElementById('modal-memo-input').value.trim();
+        const applyBoth = document.getElementById('modal-apply-both').checked;
+        if (applyBoth) {
+          setCell(key, 'pastor', meal, modalDraftStatus, memo);
+          setCell(key, 'vicar', meal, modalDraftStatus, memo);
+          addHistory(month + '/' + day + ' 두 분 모두 ' + MEAL_NAMES[meal] + ' → ' + STATUS_META[modalDraftStatus].label + (memo ? ' (' + memo + ')' : ''));
+        } else {
+          setCell(key, priest, meal, modalDraftStatus, memo);
+          addHistory(month + '/' + day + ' ' + ROLE_NAMES[priest] + ' ' + MEAL_NAMES[meal] + ' → ' + STATUS_META[modalDraftStatus].label + (memo ? ' (' + memo + ')' : ''));
+        }
+        saveState();
+        closeEditModal();
+        render();
+        showToast('저장했습니다.');
+      });
+
+      // 데이터 백업·복원·초기화
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.entries, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '사제관_식사계획표_백업.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('백업 파일을 내려받았습니다.');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (parsed && typeof parsed === 'object') {
+              state.entries = parsed;
+              addHistory('백업 파일에서 식사 계획 데이터를 불러왔습니다.');
+              saveState();
+              render();
+              showToast('데이터를 불러왔습니다.');
+            }
+          } catch (err) {
+            showToast('올바른 백업 파일이 아닙니다.');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      const confirmModal = document.getElementById('confirm-modal');
+      document.getElementById('btn-reset-month').addEventListener('click', () => {
+        document.getElementById('confirm-modal-text').textContent = state.year + '년 ' + state.month + '월의 모든 표시와 메모가 지워집니다. 계속하시겠어요?';
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      });
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+      });
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        const prefix = state.year + '-' + pad(state.month) + '-';
+        Object.keys(state.entries).forEach((k) => {
+          if (k.startsWith(prefix)) delete state.entries[k];
+        });
+        addHistory(state.year + '년 ' + state.month + '월 기록을 초기화했습니다.');
+        saveState();
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        render();
+        showToast(state.month + '월 기록을 초기화했습니다.');
+      });
+
+      // 초기 렌더
+      render();
+    })();
+  </script>
+</body>
+</html>
