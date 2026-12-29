@@ -447,28 +447,6 @@
       </div>
 
       <div class="mt-4">
-        <div class="mb-1.5 text-xs font-semibold text-[#706A5F]">식사 여부 선택</div>
-        <div class="grid grid-cols-4 gap-2">
-          <button type="button" data-modal-status="eat" class="modal-status-btn rounded-xl border border-[#E5DED2] py-2.5 text-xs font-bold transition">
-            <div class="text-base">O</div>
-            <div class="mt-0.5 text-[11px]">식사함</div>
-          </button>
-          <button type="button" data-modal-status="skip" class="modal-status-btn rounded-xl border border-[#E5DED2] py-2.5 text-xs font-bold transition">
-            <div class="text-base">X</div>
-            <div class="mt-0.5 text-[11px]">안 함</div>
-          </button>
-          <button type="button" data-modal-status="maybe" class="modal-status-btn rounded-xl border border-[#E5DED2] py-2.5 text-xs font-bold transition">
-            <div class="text-base">△</div>
-            <div class="mt-0.5 text-[11px]">미정</div>
-          </button>
-          <button type="button" data-modal-status="" class="modal-status-btn rounded-xl border border-[#E5DED2] py-2.5 text-xs font-bold transition">
-            <div class="text-base">-</div>
-            <div class="mt-0.5 text-[11px]">비우기</div>
-          </button>
-        </div>
-      </div>
-
-      <div class="mt-4">
         <label for="modal-memo-input" class="mb-1.5 block text-xs font-semibold text-[#706A5F]">일정 메모 (빨간 글씨 표시)</label>
         <input id="modal-memo-input" type="text" maxlength="24" placeholder="예: 요양원, 사제모임, 체나, 손님 1명" class="w-full rounded-xl border border-[#E5DED2] bg-[#FAF8F4] px-3 py-2 text-sm text-[#27241F] focus:border-[#2F5D50] focus:outline-none" />
         <div class="mt-2 flex flex-wrap gap-1.5">
@@ -929,7 +907,6 @@
         document.getElementById('modal-subtitle').textContent = year + '년 ' + month + '월 ' + day + '일 (' + wd + ')';
         document.getElementById('modal-memo-input').value = cur.memo;
         document.getElementById('modal-apply-both').checked = false;
-        syncModalStatusButtons();
 
         const modal = document.getElementById('edit-modal');
         modal.classList.remove('hidden');
@@ -941,18 +918,6 @@
         modal.classList.add('hidden');
         modal.classList.remove('flex');
         editingTarget = null;
-      }
-
-      function syncModalStatusButtons() {
-        document.querySelectorAll('.modal-status-btn').forEach((btn) => {
-          const val = btn.getAttribute('data-modal-status');
-          btn.classList.remove('status-eat', 'status-skip', 'status-maybe', 'status-empty', 'ring-2', 'ring-[#2F5D50]', 'border-[#2F5D50]');
-          if (val === modalDraftStatus) {
-            btn.classList.add(STATUS_META[val].cls, 'ring-2', 'ring-[#2F5D50]', 'border-[#2F5D50]');
-          } else {
-            btn.classList.add('bg-[#FAF8F4]', 'text-[#706A5F]');
-          }
-        });
       }
 
       function getMealCountInfo(key, meal) {
@@ -1758,13 +1723,6 @@
       });
 
       // 모달 제어
-      document.querySelectorAll('.modal-status-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          modalDraftStatus = btn.getAttribute('data-modal-status');
-          syncModalStatusButtons();
-        });
-      });
-
       document.querySelectorAll('.memo-preset').forEach((btn) => {
         btn.addEventListener('click', () => {
           const val = btn.textContent.trim();
@@ -1782,12 +1740,13 @@
         const memo = document.getElementById('modal-memo-input').value.trim();
         const applyBoth = document.getElementById('modal-apply-both').checked;
         if (applyBoth) {
-          setCell(key, 'pastor', meal, modalDraftStatus, memo);
-          setCell(key, 'vicar', meal, modalDraftStatus, memo);
-          addHistory(month + '/' + day + ' 두 분 모두 ' + MEAL_NAMES[meal] + ' → ' + STATUS_META[modalDraftStatus].label + (memo ? ' (' + memo + ')' : ''));
+          const pCur = getCell(key, 'pastor', meal);
+          const vCur = getCell(key, 'vicar', meal);
+          setCell(key, 'pastor', meal, pCur.status, memo);
+          setCell(key, 'vicar', meal, vCur.status, memo);
         } else {
-          setCell(key, priest, meal, modalDraftStatus, memo);
-          addHistory(month + '/' + day + ' ' + ROLE_NAMES[priest] + ' ' + MEAL_NAMES[meal] + ' → ' + STATUS_META[modalDraftStatus].label + (memo ? ' (' + memo + ')' : ''));
+          const cur = getCell(key, priest, meal);
+          setCell(key, priest, meal, cur.status, memo);
         }
         saveState();
         closeEditModal();
