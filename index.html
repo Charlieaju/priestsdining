@@ -413,7 +413,7 @@
       <div class="mt-3">
         <div class="mb-1.5 flex items-center justify-between text-xs">
           <span id="date-picker-month-label" class="font-semibold text-[#706A5F]">2026년 12월</span>
-          <button id="btn-date-modal-today" type="button" class="font-semibold text-[#2F5D50] hover:underline">오늘(12/28)로 이동</button>
+          <button id="btn-date-modal-today" type="button" class="font-semibold text-[#2F5D50] hover:underline">오늘(12/29)로 이동</button>
         </div>
         <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-[#706A5F]">
           <div class="text-[#B84A39]">주일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
@@ -504,8 +504,8 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'rectory_meal_planner_v3';
-      const TODAY = { year: 2026, month: 12, day: 28 };
+      const STORAGE_KEY = 'rectory_meal_planner_v4';
+      const TODAY = { year: 2026, month: 12, day: 29 };
       const WEEKDAYS = ['주일', '월', '화', '수', '목', '금', '토'];
       const STATUS_ORDER = ['', 'eat', 'skip', 'maybe'];
       const STATUS_META = {
@@ -618,7 +618,6 @@
       const DECEMBER_MENU_SAMPLE = {
         '2026-12-24': { lunch: '소고기무국·계란말이', dinner: '특선 스테이크·샐러드' },
         '2026-12-25': { lunch: '갈비탕·잡채·과일', dinner: '' },
-        '2026-12-28': { lunch: '미역국·불고기·김치', dinner: '된장찌개·고등어구이' },
         '2026-12-29': { lunch: '칼국수·배추겉절이', dinner: '제육볶음·상추쌈' },
         '2026-12-31': { lunch: '김치찌개·두부부침', dinner: '떡만둣국·전 모둠' }
       };
@@ -710,6 +709,10 @@
 
       function getWeekday(year, month, day) {
         return new Date(year, month - 1, day).getDay();
+      }
+
+      function isMonday(year, month, day) {
+        return getWeekday(year, month, day) === 1;
       }
 
       function getCell(key, priest, meal) {
@@ -951,9 +954,36 @@
         document.getElementById('label-menu-date').textContent = sel.month + '월 ' + sel.day + '일 (' + wd + ')';
         document.getElementById('menu-liturgical-badge').innerHTML = liturgicalBadgeHtml(key);
 
+        const monOff = isMonday(sel.year, sel.month, sel.day);
         const curMenu = getMenu(key);
-        document.getElementById('menu-lunch-input').value = curMenu.lunch;
-        document.getElementById('menu-dinner-input').value = curMenu.dinner;
+        const lunchInput = document.getElementById('menu-lunch-input');
+        const dinnerInput = document.getElementById('menu-dinner-input');
+        const saveBtn = document.getElementById('btn-save-menu');
+        const clearBtn = document.getElementById('btn-clear-menu');
+        const menuNoticeId = 'menu-holiday-notice';
+        let noticeEl = document.getElementById(menuNoticeId);
+        const gridEl = lunchInput.closest('.grid');
+        const btnBarEl = saveBtn.parentElement;
+
+        if (monOff) {
+          gridEl.classList.add('hidden');
+          btnBarEl.classList.add('hidden');
+          if (!noticeEl) {
+            noticeEl = document.createElement('div');
+            noticeEl.id = menuNoticeId;
+            noticeEl.className = 'mt-4 rounded-xl border border-[#E5DED2] bg-[#F3EFE8] p-6 text-center';
+            noticeEl.innerHTML = '<div class="text-base font-bold text-[#27241F]">휴무일</div><p class="mt-1 text-xs text-[#706A5F]">매주 월요일은 식복사 휴무일입니다.</p>';
+            gridEl.parentElement.insertBefore(noticeEl, gridEl);
+          } else {
+            noticeEl.classList.remove('hidden');
+          }
+        } else {
+          gridEl.classList.remove('hidden');
+          btnBarEl.classList.remove('hidden');
+          if (noticeEl) noticeEl.classList.add('hidden');
+          lunchInput.value = curMenu.lunch;
+          dinnerInput.value = curMenu.dinner;
+        }
 
         const list = [];
         const base = new Date(sel.year, sel.month - 1, sel.day);
@@ -973,8 +1003,9 @@
                 ${isSel ? '<span class="rounded-full bg-[#2F5D50] px-2 py-0.5 text-[10px] font-bold text-white">선택일</span>' : ''}
               </div>
               <div class="text-xs text-[#4F4A42] sm:text-right">
-                <div><span class="font-semibold text-[#2F5D50]">점심:</span> ${mn.lunch ? escapeHtml(mn.lunch) : '<span class="text-[#A8A095]">미입력</span>'}</div>
-                <div><span class="font-semibold text-[#2F5D50]">저녁:</span> ${mn.dinner ? escapeHtml(mn.dinner) : '<span class="text-[#A8A095]">미입력</span>'}</div>
+                ${d.getDay() === 1
+                  ? '<span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#706A5F]">휴무일</span>'
+                  : `<div><span class="font-semibold text-[#2F5D50]">점심:</span> ${mn.lunch ? escapeHtml(mn.lunch) : '<span class="text-[#A8A095]">미입력</span>'}</div><div><span class="font-semibold text-[#2F5D50]">저녁:</span> ${mn.dinner ? escapeHtml(mn.dinner) : '<span class="text-[#A8A095]">미입력</span>'}</div>`}
               </div>
             </button>
           `);
@@ -987,6 +1018,19 @@
         const sel = getSelectedDate();
         const key = dateKey(sel.year, sel.month, sel.day);
         const curMenu = getMenu(key);
+
+        if (isMonday(sel.year, sel.month, sel.day)) {
+          container.innerHTML = `
+            <div class="col-span-full rounded-2xl border border-[#E5DED2] bg-[#F3EFE8] p-6 text-center shadow-sm">
+              <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#706A5F]">
+                <i data-lucide="calendar-off" class="h-5 w-5"></i>
+              </div>
+              <div class="text-base font-bold text-[#27241F]">휴무일</div>
+              <p class="mt-1 text-xs text-[#706A5F]">매주 월요일은 식복사 휴무일입니다.</p>
+            </div>
+          `;
+          return;
+        }
 
         const cards = ['lunch', 'dinner'].map((meal) => {
           const info = getMealCountInfo(key, meal);
@@ -1049,6 +1093,20 @@
           const key = dateKey(y, m, day);
           const isToday = y === TODAY.year && m === TODAY.month && day === TODAY.day;
           const isSun = wdIdx === 0;
+
+          if (wdIdx === 1) {
+            rows.push(`
+              <div class="rounded-xl border border-[#E5DED2] bg-[#F3EFE8] p-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold text-[#5C5343]">${m}/${day} (${wd})</span>
+                  ${liturgicalBadgeHtml(key)}
+                  ${isToday ? '<span class="rounded-full bg-[#2F5D50] px-2 py-0.5 text-[10px] font-bold text-white">오늘</span>' : ''}
+                  <span class="rounded-full border border-[#D8D0C2] bg-white px-2.5 py-0.5 text-xs font-bold text-[#5C5343]">휴무일</span>
+                </div>
+              </div>
+            `);
+            continue;
+          }
 
           rows.push(`
             <div class="rounded-xl border ${isToday ? 'border-[#2F5D50] bg-[#F7FBF9]' : 'border-[#E5DED2] bg-[#FAF8F4]'} p-3">
@@ -1144,6 +1202,13 @@
                         ${days.map((d) => {
                           const key = dateKey(state.year, state.month, d);
                           const isToday = state.year === TODAY.year && state.month === TODAY.month && d === TODAY.day;
+                          if (isMonday(state.year, state.month, d)) {
+                            return `
+                              <td colspan="2" class="bg-[#F3EFE8] p-1 text-center text-[10px] font-semibold text-[#8C8375] ${isToday ? 'today-ring' : ''}">
+                                휴무일
+                              </td>
+                            `;
+                          }
                           return ['lunch', 'dinner'].map((meal) => {
                             const c = getCell(key, priest, meal);
                             const meta = STATUS_META[c.status];
@@ -1165,6 +1230,13 @@
                         const key = dateKey(state.year, state.month, d);
                         const mn = getMenu(key);
                         const isToday = state.year === TODAY.year && state.month === TODAY.month && d === TODAY.day;
+                        if (isMonday(state.year, state.month, d)) {
+                          return `
+                            <td colspan="2" class="bg-[#F3EFE8] p-1 text-center text-[10px] font-semibold text-[#8C8375] ${isToday ? 'today-ring' : ''}">
+                              휴무
+                            </td>
+                          `;
+                        }
                         return ['lunch', 'dinner'].map((meal) => {
                           const txt = mn[meal] || '';
                           return `
@@ -1190,6 +1262,7 @@
         let maybeCount = 0;
         let memoCount = 0;
         for (let d = 1; d <= daysInMonth; d++) {
+          if (isMonday(state.year, state.month, d)) continue;
           const key = dateKey(state.year, state.month, d);
           ['pastor', 'vicar'].forEach((p) => {
             ['lunch', 'dinner'].forEach((m) => {
@@ -1232,6 +1305,9 @@
           const m = dObj.getMonth() + 1;
           const day = dObj.getDate();
           const wd = WEEKDAYS[dObj.getDay()];
+          if (dObj.getDay() === 1) {
+            return '[' + m + '/' + day + ' ' + wd + ']\n· 휴무일 (식복사 휴무)';
+          }
           const key = dateKey(y, m, day);
           const formatPriest = (priest) => {
             const l = getCell(key, priest, 'lunch');
@@ -1275,6 +1351,7 @@
             const y = dObj.getFullYear();
             const m = dObj.getMonth() + 1;
             const day = dObj.getDate();
+            if (dObj.getDay() === 1) continue;
             const wd = WEEKDAYS[dObj.getDay()];
             const key = dateKey(y, m, day);
             ['pastor', 'vicar'].forEach((p) => {
@@ -1408,7 +1485,7 @@
       document.getElementById('btn-date-modal-today').addEventListener('click', () => {
         setSelectedDate(TODAY.year, TODAY.month, TODAY.day);
         closeDatePicker();
-        showToast('오늘(12/28 월)로 이동했습니다.');
+        showToast('오늘(12/29 화)로 이동했습니다.');
       });
       document.getElementById('date-picker-input').addEventListener('change', (e) => {
         const val = e.target.value;
@@ -1497,6 +1574,7 @@
 
         for (let i = 1; i < 7; i++) {
           const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+          if (d.getDay() === 1) continue;
           const key = dateKey(d.getFullYear(), d.getMonth() + 1, d.getDate());
           todaySelections.forEach((sel) => {
             const cur = getCell(key, sel.priest, sel.meal);
