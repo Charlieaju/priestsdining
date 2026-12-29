@@ -122,6 +122,34 @@
       font-weight: 700;
     }
 
+    .menu-board-btn {
+      width: 100%;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 2px;
+      font-size: 9px;
+      line-height: 1.2;
+      color: #2F5D50;
+      background-color: #FAF8F4;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .menu-board-btn:hover {
+      background-color: #E5F0EC;
+    }
+
+    .menu-board-text {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: keep-all;
+      text-align: center;
+    }
+
     .memo-chip {
       font-size: 10px;
       line-height: 1.15;
@@ -167,10 +195,11 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1 rounded-xl bg-[#EFEAE0] p-1">
-          <button type="button" data-tab="today" class="tab-btn rounded-lg px-3 py-1 text-xs font-semibold transition">오늘·이번주</button>
-          <button type="button" data-tab="board" class="tab-btn rounded-lg px-3 py-1 text-xs font-semibold transition">월간 일정</button>
-          <button type="button" data-tab="share" class="tab-btn rounded-lg px-3 py-1 text-xs font-semibold transition">단톡방 공유</button>
+        <div class="flex flex-wrap items-center gap-0.5 rounded-xl bg-[#EFEAE0] p-1">
+          <button type="button" data-tab="today" class="tab-btn rounded-lg px-2.5 py-1 text-[11px] font-semibold transition sm:px-3 sm:text-xs">오늘·이번주</button>
+          <button type="button" data-tab="board" class="tab-btn rounded-lg px-2.5 py-1 text-[11px] font-semibold transition sm:px-3 sm:text-xs">월간 일정</button>
+          <button type="button" data-tab="menu" class="tab-btn rounded-lg px-2.5 py-1 text-[11px] font-semibold transition sm:px-3 sm:text-xs">메뉴</button>
+          <button type="button" data-tab="share" class="tab-btn rounded-lg px-2.5 py-1 text-[11px] font-semibold transition sm:px-3 sm:text-xs">단톡방 공유</button>
         </div>
       </div>
     </div>
@@ -189,8 +218,9 @@
         <button id="btn-next-month" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5DED2] bg-[#FAF8F4] text-[#27241F] transition hover:bg-[#EFEAE0]" aria-label="다음 달">
           <i data-lucide="chevron-right" class="h-4 w-4"></i>
         </button>
-        <button id="btn-go-today" type="button" class="ml-1 rounded-lg bg-[#E5F0EC] px-2.5 py-1.5 text-xs font-semibold text-[#2F5D50] transition hover:bg-[#D5E6DF]">
-          오늘
+        <button id="btn-go-today" type="button" class="ml-1 inline-flex items-center gap-1 rounded-lg border border-[#BBD4CB] bg-[#E5F0EC] px-2.5 py-1.5 text-xs font-semibold text-[#2F5D50] transition hover:bg-[#D5E6DF]" title="날짜 선택">
+          <i data-lucide="calendar" class="h-3.5 w-3.5"></i>
+          <span id="label-selected-date">오늘(12/28 월)</span>
         </button>
         <span id="today-liturgical-badge"></span>
       </div>
@@ -233,6 +263,61 @@
 
       <!-- 월간 통계 요약 -->
       <div id="month-stats-bar" class="grid grid-cols-2 gap-3 sm:grid-cols-4"></div>
+    </section>
+
+    <!-- 탭: 메뉴 입력 -->
+    <section id="view-menu" class="hidden space-y-4">
+      <div class="rounded-2xl border border-[#E5DED2] bg-white p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btn-menu-prev-day" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5DED2] bg-[#FAF8F4] text-[#27241F] hover:bg-[#EFEAE0]" aria-label="이전 날">
+              <i data-lucide="chevron-left" class="h-4 w-4"></i>
+            </button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="label-menu-date" class="text-sm font-bold text-[#27241F] sm:text-base">12월 28일 (월)</span>
+              <span id="menu-liturgical-badge"></span>
+            </div>
+            <button id="btn-menu-next-day" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5DED2] bg-[#FAF8F4] text-[#27241F] hover:bg-[#EFEAE0]" aria-label="다음 날">
+              <i data-lucide="chevron-right" class="h-4 w-4"></i>
+            </button>
+          </div>
+          <button id="btn-menu-pick-date" type="button" class="inline-flex items-center gap-1 rounded-lg border border-[#E5DED2] bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-medium text-[#2F5D50] hover:bg-[#E5F0EC]">
+            <i data-lucide="calendar" class="h-3.5 w-3.5"></i>
+            <span>날짜 변경</span>
+          </button>
+        </div>
+
+        <div class="mt-4 grid gap-3 md:grid-cols-2">
+          <div class="rounded-xl border border-[#E5DED2] bg-[#FAF8F4] p-3.5">
+            <label for="menu-lunch-input" class="mb-2 flex items-center gap-1.5 text-sm font-bold text-[#27241F]">
+              <i data-lucide="sun" class="h-4 w-4 text-[#2F5D50]"></i>
+              <span>점심 메뉴</span>
+            </label>
+            <textarea id="menu-lunch-input" rows="3" placeholder="예: 소고기 미역국, 계란말이, 시금치나물, 배추김치" class="w-full rounded-xl border border-[#E5DED2] bg-white p-3 text-sm text-[#27241F] focus:border-[#2F5D50] focus:outline-none"></textarea>
+          </div>
+
+          <div class="rounded-xl border border-[#E5DED2] bg-[#FAF8F4] p-3.5">
+            <label for="menu-dinner-input" class="mb-2 flex items-center gap-1.5 text-sm font-bold text-[#27241F]">
+              <i data-lucide="moon" class="h-4 w-4 text-[#2F5D50]"></i>
+              <span>저녁 메뉴</span>
+            </label>
+            <textarea id="menu-dinner-input" rows="3" placeholder="예: 된장찌개, 제육볶음, 상추쌈, 깍두기" class="w-full rounded-xl border border-[#E5DED2] bg-white p-3 text-sm text-[#27241F] focus:border-[#2F5D50] focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="mt-3 flex justify-end gap-2">
+          <button id="btn-clear-menu" type="button" class="rounded-xl border border-[#E5DED2] bg-white px-4 py-2 text-xs font-semibold text-[#706A5F] hover:bg-[#F3EFE8]">메뉴 비우기</button>
+          <button id="btn-save-menu" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-[#2F5D50] px-5 py-2 text-xs font-semibold text-white hover:bg-[#254A40]">
+            <i data-lucide="check" class="h-3.5 w-3.5"></i>
+            <span>메뉴 저장</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-[#E5DED2] bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-sm font-bold text-[#27241F]">일주일 메뉴 현황</h2>
+        <div id="menu-week-list" class="space-y-2"></div>
+      </div>
     </section>
 
     <!-- 탭 3: 단톡방 공유 & 데이터 백업 -->
@@ -306,6 +391,41 @@
       </div>
     </section>
   </main>
+
+  <!-- 날짜 선택 모달 -->
+  <div id="date-picker-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+    <div class="w-full max-w-sm rounded-2xl border border-[#E5DED2] bg-white p-5 shadow-xl">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-[#27241F]">날짜 선택</h3>
+          <p class="text-xs text-[#706A5F]">날짜를 고르시면 해당일 식사 선택 항목으로 이동합니다.</p>
+        </div>
+        <button id="btn-close-date-modal" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-[#706A5F] hover:bg-[#F3EFE8]">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="mt-3">
+        <label for="date-picker-input" class="mb-1 block text-xs font-semibold text-[#706A5F]">달력으로 선택</label>
+        <input id="date-picker-input" type="date" class="w-full rounded-xl border border-[#E5DED2] bg-[#FAF8F4] px-3 py-2 text-sm font-medium text-[#27241F] focus:border-[#2F5D50] focus:outline-none" />
+      </div>
+
+      <div class="mt-3">
+        <div class="mb-1.5 flex items-center justify-between text-xs">
+          <span id="date-picker-month-label" class="font-semibold text-[#706A5F]">2026년 12월</span>
+          <button id="btn-date-modal-today" type="button" class="font-semibold text-[#2F5D50] hover:underline">오늘(12/28)로 이동</button>
+        </div>
+        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-[#706A5F]">
+          <div class="text-[#B84A39]">주일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+        </div>
+        <div id="date-picker-grid" class="mt-1 grid grid-cols-7 gap-1"></div>
+      </div>
+
+      <div class="mt-4 flex justify-end">
+        <button id="btn-cancel-date-modal" type="button" class="rounded-xl border border-[#E5DED2] bg-white px-4 py-2 text-xs font-semibold text-[#706A5F] hover:bg-[#F3EFE8]">닫기</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 상세 입력 모달 -->
   <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
@@ -384,7 +504,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'rectory_meal_planner_v2';
+      const STORAGE_KEY = 'rectory_meal_planner_v3';
       const TODAY = { year: 2026, month: 12, day: 28 };
       const WEEKDAYS = ['주일', '월', '화', '수', '목', '금', '토'];
       const STATUS_ORDER = ['', 'eat', 'skip', 'maybe'];
@@ -495,12 +615,22 @@
         '2026-12-31': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '송년미사' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '송년미사' } } }
       };
 
+      const DECEMBER_MENU_SAMPLE = {
+        '2026-12-24': { lunch: '소고기무국·계란말이', dinner: '특선 스테이크·샐러드' },
+        '2026-12-25': { lunch: '갈비탕·잡채·과일', dinner: '' },
+        '2026-12-28': { lunch: '미역국·불고기·김치', dinner: '된장찌개·고등어구이' },
+        '2026-12-29': { lunch: '칼국수·배추겉절이', dinner: '제육볶음·상추쌈' },
+        '2026-12-31': { lunch: '김치찌개·두부부침', dinner: '떡만둣국·전 모둠' }
+      };
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object' && parsed.entries) {
+              if (!parsed.selectedDate) parsed.selectedDate = { year: TODAY.year, month: TODAY.month, day: TODAY.day };
+              if (!parsed.menus) parsed.menus = {};
               return parsed;
             }
           }
@@ -513,6 +643,8 @@
           shareRange: 'today',
           year: TODAY.year,
           month: TODAY.month,
+          selectedDate: { year: TODAY.year, month: TODAY.month, day: TODAY.day },
+          menus: JSON.parse(JSON.stringify(DECEMBER_MENU_SAMPLE)),
           entries: Object.assign({}, JSON.parse(JSON.stringify(OCTOBER_PHOTO_SAMPLE)), JSON.parse(JSON.stringify(DECEMBER_SAMPLE))),
           history: [
             {
@@ -740,10 +872,121 @@
         return { eat, skip, maybe, empty, p, v };
       }
 
+      function getSelectedDate() {
+        return state.selectedDate || TODAY;
+      }
+
+      function setSelectedDate(y, m, d) {
+        state.selectedDate = { year: y, month: m, day: d };
+        state.year = y;
+        state.month = m;
+        lastCopySnapshot = null;
+        saveState();
+        render();
+      }
+
+      function isSameDay(a, b) {
+        return a.year === b.year && a.month === b.month && a.day === b.day;
+      }
+
+      function getMenu(key) {
+        if (!state.menus || !state.menus[key]) return { lunch: '', dinner: '' };
+        return {
+          lunch: state.menus[key].lunch || '',
+          dinner: state.menus[key].dinner || ''
+        };
+      }
+
+      function setMenu(key, lunch, dinner) {
+        if (!state.menus) state.menus = {};
+        const l = (lunch || '').trim();
+        const dn = (dinner || '').trim();
+        if (!l && !dn) {
+          delete state.menus[key];
+        } else {
+          state.menus[key] = { lunch: l, dinner: dn };
+        }
+      }
+
+      function openDatePicker() {
+        const sel = getSelectedDate();
+        document.getElementById('date-picker-input').value = dateKey(sel.year, sel.month, sel.day);
+        renderDatePickerGrid(sel.year, sel.month, sel.day);
+        const modal = document.getElementById('date-picker-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeDatePicker() {
+        const modal = document.getElementById('date-picker-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function renderDatePickerGrid(year, month, activeDay) {
+        document.getElementById('date-picker-month-label').textContent = year + '년 ' + month + '월';
+        const firstWd = new Date(year, month - 1, 1).getDay();
+        const daysInMonth = getDaysInMonth(year, month);
+        const cells = [];
+        for (let i = 0; i < firstWd; i++) {
+          cells.push('<div></div>');
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const isSelected = d === activeDay;
+          const isToday = year === TODAY.year && month === TODAY.month && d === TODAY.day;
+          const wd = new Date(year, month - 1, d).getDay();
+          let cls = 'bg-[#FAF8F4] text-[#27241F] hover:bg-[#E5F0EC]';
+          if (isSelected) cls = 'bg-[#2F5D50] text-white font-bold shadow-sm';
+          else if (isToday) cls = 'bg-[#E5F0EC] text-[#2F5D50] font-bold ring-1 ring-[#2F5D50]';
+          else if (wd === 0) cls = 'bg-[#FAF8F4] text-[#B84A39] hover:bg-[#FCECE9]';
+          cells.push(`<button type="button" data-pick-day="${year}-${month}-${d}" class="h-8 rounded-lg text-xs transition ${cls}">${d}</button>`);
+        }
+        document.getElementById('date-picker-grid').innerHTML = cells.join('');
+      }
+
+      function renderMenuTab() {
+        const sel = getSelectedDate();
+        const key = dateKey(sel.year, sel.month, sel.day);
+        const wd = WEEKDAYS[getWeekday(sel.year, sel.month, sel.day)];
+        document.getElementById('label-menu-date').textContent = sel.month + '월 ' + sel.day + '일 (' + wd + ')';
+        document.getElementById('menu-liturgical-badge').innerHTML = liturgicalBadgeHtml(key);
+
+        const curMenu = getMenu(key);
+        document.getElementById('menu-lunch-input').value = curMenu.lunch;
+        document.getElementById('menu-dinner-input').value = curMenu.dinner;
+
+        const list = [];
+        const base = new Date(sel.year, sel.month - 1, sel.day);
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+          const y = d.getFullYear();
+          const m = d.getMonth() + 1;
+          const day = d.getDate();
+          const w = WEEKDAYS[d.getDay()];
+          const dk = dateKey(y, m, day);
+          const mn = getMenu(dk);
+          const isSel = i === 0;
+          list.push(`
+            <button type="button" data-menu-jump="${y}-${m}-${day}" class="flex w-full flex-col gap-1 rounded-xl border ${isSel ? 'border-[#2F5D50] bg-[#F7FBF9]' : 'border-[#E5DED2] bg-[#FAF8F4] hover:bg-[#F3EFE8]'} p-3 text-left transition sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold ${d.getDay() === 0 ? 'text-[#B84A39]' : 'text-[#27241F]'}">${m}/${day} (${w})</span>
+                ${isSel ? '<span class="rounded-full bg-[#2F5D50] px-2 py-0.5 text-[10px] font-bold text-white">선택일</span>' : ''}
+              </div>
+              <div class="text-xs text-[#4F4A42] sm:text-right">
+                <div><span class="font-semibold text-[#2F5D50]">점심:</span> ${mn.lunch ? escapeHtml(mn.lunch) : '<span class="text-[#A8A095]">미입력</span>'}</div>
+                <div><span class="font-semibold text-[#2F5D50]">저녁:</span> ${mn.dinner ? escapeHtml(mn.dinner) : '<span class="text-[#A8A095]">미입력</span>'}</div>
+              </div>
+            </button>
+          `);
+        }
+        document.getElementById('menu-week-list').innerHTML = list.join('');
+      }
+
       function renderTodaySummary() {
         const container = document.getElementById('today-summary-grid');
-        const key = dateKey(TODAY.year, TODAY.month, TODAY.day);
-        const wd = WEEKDAYS[getWeekday(TODAY.year, TODAY.month, TODAY.day)];
+        const sel = getSelectedDate();
+        const key = dateKey(sel.year, sel.month, sel.day);
+        const curMenu = getMenu(key);
 
         const cards = ['lunch', 'dinner'].map((meal) => {
           const info = getMealCountInfo(key, meal);
@@ -752,9 +995,12 @@
           return `
             <div class="rounded-2xl border border-[#E5DED2] bg-white p-4 shadow-sm">
               <div class="flex items-center justify-between gap-2">
-                <div class="inline-flex items-center gap-1.5 text-sm font-bold text-[#27241F]">
-                  <i data-lucide="${icon}" class="h-4 w-4 text-[#2F5D50]"></i>
-                  <span>${mealLabel}</span>
+                <div class="min-w-0">
+                  <div class="inline-flex items-center gap-1.5 text-sm font-bold text-[#27241F]">
+                    <i data-lucide="${icon}" class="h-4 w-4 text-[#2F5D50]"></i>
+                    <span>${mealLabel}</span>
+                  </div>
+                  ${curMenu[meal] ? `<div class="mt-0.5 truncate text-xs text-[#2F5D50]">메뉴: ${escapeHtml(curMenu[meal])}</div>` : ''}
                 </div>
                 <div class="shrink-0 rounded-xl bg-[#E5F0EC] px-2.5 py-1 text-xs font-bold text-[#2F5D50]">
                   ${info.eat} / 2명
@@ -770,12 +1016,12 @@
                           <span class="text-xs font-bold text-[#27241F]">${ROLE_NAMES[priest]}</span>
                           ${c.memo ? `<span class="truncate rounded-full bg-[#FCECE9] px-2 py-0.5 text-[10px] font-semibold text-[#B84A39]">${escapeHtml(c.memo)}</span>` : ''}
                         </div>
-                        <button type="button" data-open-modal="${TODAY.year}-${TODAY.month}-${TODAY.day}-${priest}-${meal}" class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5DED2] bg-white px-2 py-0.5 text-[11px] font-medium text-[#706A5F] hover:bg-[#F3EFE8]">
+                        <button type="button" data-open-modal="${sel.year}-${sel.month}-${sel.day}-${priest}-${meal}" class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5DED2] bg-white px-2 py-0.5 text-[11px] font-medium text-[#706A5F] hover:bg-[#F3EFE8]">
                           <i data-lucide="${c.memo ? 'sticky-note' : 'pencil'}" class="h-3 w-3 ${c.memo ? 'text-[#B84A39]' : ''}"></i>
                           <span>메모</span>
                         </button>
                       </div>
-                      ${renderChoiceButtons(TODAY.year, TODAY.month, TODAY.day, priest, meal, c.status, false)}
+                      ${renderChoiceButtons(sel.year, sel.month, sel.day, priest, meal, c.status, false)}
                     </div>
                   `;
                 }).join('')}
@@ -790,7 +1036,8 @@
       function renderWeekCards() {
         const container = document.getElementById('week-cards-container');
         const rows = [];
-        const base = new Date(TODAY.year, TODAY.month - 1, TODAY.day);
+        const sel = getSelectedDate();
+        const base = new Date(sel.year, sel.month - 1, sel.day);
 
         for (let i = 0; i < 7; i++) {
           const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
@@ -800,7 +1047,7 @@
           const wdIdx = d.getDay();
           const wd = WEEKDAYS[wdIdx];
           const key = dateKey(y, m, day);
-          const isToday = i === 0;
+          const isToday = y === TODAY.year && m === TODAY.month && day === TODAY.day;
           const isSun = wdIdx === 0;
 
           rows.push(`
@@ -912,6 +1159,24 @@
                         }).join('')}
                       </tr>
                     `).join('')}
+                    <tr>
+                      <th class="bg-[#E5F0EC] px-1 py-2 text-[11px] font-bold text-[#2F5D50]">메뉴</th>
+                      ${days.map((d) => {
+                        const key = dateKey(state.year, state.month, d);
+                        const mn = getMenu(key);
+                        const isToday = state.year === TODAY.year && state.month === TODAY.month && d === TODAY.day;
+                        return ['lunch', 'dinner'].map((meal) => {
+                          const txt = mn[meal] || '';
+                          return `
+                            <td class="p-0 ${isToday ? 'today-ring' : ''}">
+                              <button type="button" data-board-menu="${state.year}-${state.month}-${d}" class="menu-board-btn" title="${state.month}/${d} ${MEAL_NAMES[meal]} 메뉴${txt ? ': ' + escapeHtml(txt) : ' 입력하기'}">
+                                <span class="menu-board-text">${txt ? escapeHtml(txt) : '<span class="text-[#C6BEB0]">-</span>'}</span>
+                              </button>
+                            </td>
+                          `;
+                        }).join('');
+                      }).join('')}
+                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -959,7 +1224,8 @@
 
       function buildShareMessage(range) {
         const lines = [];
-        const base = new Date(TODAY.year, TODAY.month - 1, TODAY.day);
+        const sel = getSelectedDate();
+        const base = new Date(sel.year, sel.month - 1, sel.day);
 
         function formatDayLine(dObj) {
           const y = dObj.getFullYear();
@@ -974,7 +1240,11 @@
             const ds = (STATUS_META[dn.status].short) + (dn.memo ? '(' + dn.memo + ')' : '');
             return ROLE_NAMES[priest] + ': 점심 ' + ls + ' / 저녁 ' + ds;
           };
-          return '[' + m + '/' + day + ' ' + wd + ']\n· ' + formatPriest('pastor') + '\n· ' + formatPriest('vicar');
+          const mn = getMenu(key);
+          const menuLines = [];
+          if (mn.lunch) menuLines.push('· 점심 메뉴: ' + mn.lunch);
+          if (mn.dinner) menuLines.push('· 저녁 메뉴: ' + mn.dinner);
+          return '[' + m + '/' + day + ' ' + wd + ']\n· ' + formatPriest('pastor') + '\n· ' + formatPriest('vicar') + (menuLines.length ? '\n' + menuLines.join('\n') : '');
         }
 
         if (range === 'today') {
@@ -1055,17 +1325,21 @@
         });
         document.getElementById('view-today').classList.toggle('hidden', state.tab !== 'today');
         document.getElementById('view-board').classList.toggle('hidden', state.tab !== 'board');
+        document.getElementById('view-menu').classList.toggle('hidden', state.tab !== 'menu');
         document.getElementById('view-share').classList.toggle('hidden', state.tab !== 'share');
 
         // 월 라벨
         document.getElementById('label-current-month').textContent = state.year + '년 ' + state.month + '월';
-        const todayWd = WEEKDAYS[getWeekday(TODAY.year, TODAY.month, TODAY.day)];
-        document.getElementById('btn-go-today').textContent = '오늘(' + TODAY.month + '/' + TODAY.day + ' ' + todayWd + ')';
-        document.getElementById('today-liturgical-badge').innerHTML = liturgicalBadgeHtml(dateKey(TODAY.year, TODAY.month, TODAY.day));
+        const selDate = getSelectedDate();
+        const selWd = WEEKDAYS[getWeekday(selDate.year, selDate.month, selDate.day)];
+        const datePrefix = isSameDay(selDate, TODAY) ? '오늘' : '';
+        document.getElementById('label-selected-date').textContent = datePrefix + '(' + selDate.month + '/' + selDate.day + ' ' + selWd + ')';
+        document.getElementById('today-liturgical-badge').innerHTML = liturgicalBadgeHtml(dateKey(selDate.year, selDate.month, selDate.day));
 
         renderTodaySummary();
         renderWeekCards();
         renderBoard();
+        renderMenuTab();
         renderShare();
 
         const copyBtn = document.getElementById('btn-quick-copy-today');
@@ -1126,11 +1400,65 @@
         render();
       });
 
-      document.getElementById('btn-go-today').addEventListener('click', () => {
-        state.year = TODAY.year;
-        state.month = TODAY.month;
+      document.getElementById('btn-go-today').addEventListener('click', openDatePicker);
+
+      // 날짜 선택 모달 이벤트
+      document.getElementById('btn-close-date-modal').addEventListener('click', closeDatePicker);
+      document.getElementById('btn-cancel-date-modal').addEventListener('click', closeDatePicker);
+      document.getElementById('btn-date-modal-today').addEventListener('click', () => {
+        setSelectedDate(TODAY.year, TODAY.month, TODAY.day);
+        closeDatePicker();
+        showToast('오늘(12/28 월)로 이동했습니다.');
+      });
+      document.getElementById('date-picker-input').addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (!val) return;
+        const p = val.split('-');
+        setSelectedDate(Number(p[0]), Number(p[1]), Number(p[2]));
+        closeDatePicker();
+        showToast(Number(p[1]) + '월 ' + Number(p[2]) + '일 일정을 표시합니다.');
+      });
+      document.getElementById('date-picker-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pick-day]');
+        if (!btn) return;
+        const p = btn.getAttribute('data-pick-day').split('-');
+        setSelectedDate(Number(p[0]), Number(p[1]), Number(p[2]));
+        closeDatePicker();
+        showToast(Number(p[1]) + '월 ' + Number(p[2]) + '일 일정을 표시합니다.');
+      });
+
+      // 메뉴 입력 탭 이벤트
+      function shiftSelectedDay(delta) {
+        const sel = getSelectedDate();
+        const d = new Date(sel.year, sel.month - 1, sel.day + delta);
+        setSelectedDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      }
+      document.getElementById('btn-menu-prev-day').addEventListener('click', () => shiftSelectedDay(-1));
+      document.getElementById('btn-menu-next-day').addEventListener('click', () => shiftSelectedDay(1));
+      document.getElementById('btn-menu-pick-date').addEventListener('click', openDatePicker);
+      document.getElementById('btn-save-menu').addEventListener('click', () => {
+        const sel = getSelectedDate();
+        const key = dateKey(sel.year, sel.month, sel.day);
+        const l = document.getElementById('menu-lunch-input').value;
+        const dn = document.getElementById('menu-dinner-input').value;
+        setMenu(key, l, dn);
         saveState();
         render();
+        showToast(sel.month + '월 ' + sel.day + '일 메뉴를 저장했습니다.');
+      });
+      document.getElementById('btn-clear-menu').addEventListener('click', () => {
+        const sel = getSelectedDate();
+        const key = dateKey(sel.year, sel.month, sel.day);
+        setMenu(key, '', '');
+        saveState();
+        render();
+        showToast('메뉴를 비웠습니다.');
+      });
+      document.getElementById('menu-week-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-menu-jump]');
+        if (!btn) return;
+        const p = btn.getAttribute('data-menu-jump').split('-');
+        setSelectedDate(Number(p[0]), Number(p[1]), Number(p[2]));
       });
 
       document.getElementById('btn-quick-copy-today').addEventListener('click', () => {
@@ -1145,7 +1473,8 @@
           return;
         }
 
-        const todayKey = dateKey(TODAY.year, TODAY.month, TODAY.day);
+        const sel = getSelectedDate();
+        const todayKey = dateKey(sel.year, sel.month, sel.day);
         const todaySelections = [];
         ['pastor', 'vicar'].forEach((priest) => {
           ['lunch', 'dinner'].forEach((meal) => {
@@ -1161,7 +1490,7 @@
           return;
         }
 
-        const base = new Date(TODAY.year, TODAY.month - 1, TODAY.day);
+        const base = new Date(sel.year, sel.month - 1, sel.day);
         let filledCount = 0;
         const filledDays = new Set();
         const snapshot = [];
@@ -1222,6 +1551,17 @@
         if (boardBtn) {
           const t = parseTarget(boardBtn.getAttribute('data-board-cell'));
           openEditModal(t.year, t.month, t.day, t.priest, t.meal);
+          return;
+        }
+        const boardMenuBtn = e.target.closest('[data-board-menu]');
+        if (boardMenuBtn) {
+          const p = boardMenuBtn.getAttribute('data-board-menu').split('-');
+          state.selectedDate = { year: Number(p[0]), month: Number(p[1]), day: Number(p[2]) };
+          state.year = Number(p[0]);
+          state.month = Number(p[1]);
+          state.tab = 'menu';
+          saveState();
+          render();
         }
       });
 
@@ -1265,7 +1605,7 @@
 
       // 데이터 백업·복원·초기화
       document.getElementById('btn-export-json').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state.entries, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify({ entries: state.entries, menus: state.menus || {} }, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1285,7 +1625,12 @@
           try {
             const parsed = JSON.parse(String(reader.result));
             if (parsed && typeof parsed === 'object') {
-              state.entries = parsed;
+              if (parsed.entries) {
+                state.entries = parsed.entries;
+                state.menus = parsed.menus || {};
+              } else {
+                state.entries = parsed;
+              }
               addHistory('백업 파일에서 식사 계획 데이터를 불러왔습니다.');
               saveState();
               render();
