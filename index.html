@@ -510,7 +510,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'rectory_meal_planner_v4';
+      const STORAGE_KEY = 'rectory_meal_planner_v5';
       const TODAY = { year: 2026, month: 12, day: 29 };
       const WEEKDAYS = ['주일', '월', '화', '수', '목', '금', '토'];
       const STATUS_ORDER = ['', 'eat', 'skip', 'maybe'];
@@ -617,8 +617,8 @@
         '2026-12-27': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } } },
         '2026-12-28': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '외출' } } },
         '2026-12-29': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'maybe', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } },
-        '2026-12-30': { pastor: { lunch: { status: 'skip', memo: '송년모임' }, dinner: { status: 'skip', memo: '송년모임' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '송년모임' } } },
-        '2026-12-31': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '송년미사' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '송년미사' } } }
+        '2026-12-30': { pastor: { lunch: { status: 'skip', memo: '' }, dinner: { status: 'skip', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'skip', memo: '' } } },
+        '2026-12-31': { pastor: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } }, vicar: { lunch: { status: 'eat', memo: '' }, dinner: { status: 'eat', memo: '' } } }
       };
 
       const DECEMBER_MENU_SAMPLE = {
@@ -628,6 +628,28 @@
         '2026-12-31': { lunch: '김치찌개·두부부침', dinner: '떡만둣국·전 모둠' }
       };
 
+
+      function stripRemovedMemos(entries) {
+        let changed = false;
+        if (!entries || typeof entries !== 'object') return false;
+        const targets = ['송년모임', '송년미사'];
+        Object.keys(entries).forEach((dk) => {
+          const dayObj = entries[dk];
+          if (!dayObj || typeof dayObj !== 'object') return;
+          ['pastor', 'vicar'].forEach((p) => {
+            if (!dayObj[p]) return;
+            ['lunch', 'dinner'].forEach((m) => {
+              const cell = dayObj[p][m];
+              if (cell && targets.includes(cell.memo)) {
+                cell.memo = '';
+                changed = true;
+              }
+            });
+          });
+        });
+        return changed;
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -636,6 +658,7 @@
             if (parsed && typeof parsed === 'object' && parsed.entries) {
               if (!parsed.selectedDate) parsed.selectedDate = { year: TODAY.year, month: TODAY.month, day: TODAY.day };
               if (!parsed.menus) parsed.menus = {};
+              stripRemovedMemos(parsed.entries);
               return parsed;
             }
           }
@@ -712,6 +735,14 @@
         try {
           state.entries = (data.entries && typeof data.entries === 'object') ? data.entries : {};
           state.menus = (data.menus && typeof data.menus === 'object') ? data.menus : {};
+          const cleanedRemote = stripRemovedMemos(state.entries);
+          if (cleanedRemote && window.__firebaseSync && typeof window.__firebaseSync.push === 'function') {
+            window.__firebaseSync.push({
+              entries: state.entries,
+              menus: state.menus,
+              updatedAt: Date.now()
+            }).catch(() => {});
+          }
           lastCopySnapshot = null;
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
