@@ -191,7 +191,13 @@
             <i data-lucide="utensils" class="h-5 w-5"></i>
           </div>
           <div>
-            <h1 class="text-base font-bold leading-tight text-[#27241F] sm:text-lg">사제관 식사 일정</h1>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-bold leading-tight text-[#27241F] sm:text-lg">사제관 식사 일정</h1>
+              <span id="save-status-pill" class="inline-flex items-center gap-1 rounded-full border border-[#CBE0D8] bg-[#E5F0EC] px-2 py-0.5 text-[10px] font-semibold text-[#2F5D50]">
+                <span class="h-1.5 w-1.5 rounded-full bg-[#1E6B47]"></span>
+                <span id="save-status-text">자동 저장됨</span>
+              </span>
+            </div>
           </div>
         </div>
 
@@ -661,13 +667,72 @@
       let toastTimer = null;
       let lastCopySnapshot = null; // 오늘 복사 원복용 스냅샷
 
-      function saveState() {
+      let isApplyingRemote = false;
+
+      function updateSaveIndicator(msg) {
+        const el = document.getElementById('save-status-text');
+        if (el) el.textContent = msg;
+      }
+
+      function saveState(skipCloud) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (err) {
-          // ignore storage quota errors
+          // ignore localStorage quota errors
+        }
+        const now = new Date();
+        const ts = pad(now.getHours()) + ':' + pad(now.getMinutes());
+        if (!skipCloud && !isApplyingRemote && window.__firebaseSync && typeof window.__firebaseSync.push === 'function') {
+          updateSaveIndicator('동기화 중…');
+          window.__firebaseSync.push({
+            entries: state.entries || {},
+            menus: state.menus || {},
+            updatedAt: Date.now()
+          }).then(() => {
+            updateSaveIndicator('실시간 저장됨 ' + ts);
+          }).catch(() => {
+            updateSaveIndicator('기기 저장됨 ' + ts);
+          });
+        } else {
+          updateSaveIndicator((window.__firebaseSync && window.__firebaseSync.connected ? '실시간 저장됨 ' : '자동 저장됨 ') + ts);
         }
       }
+
+      window.__getLocalMealData = function () {
+        return {
+          entries: state.entries || {},
+          menus: state.menus || {},
+          updatedAt: Date.now()
+        };
+      };
+
+      window.__applyRemoteMealData = function (data) {
+        if (!data || typeof data !== 'object') return;
+        isApplyingRemote = true;
+        try {
+          state.entries = (data.entries && typeof data.entries === 'object') ? data.entries : {};
+          state.menus = (data.menus && typeof data.menus === 'object') ? data.menus : {};
+          lastCopySnapshot = null;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (err) {}
+          const now = new Date();
+          updateSaveIndicator('실시간 동기화 ' + pad(now.getHours()) + ':' + pad(now.getMinutes()));
+          // Skip overwriting text inputs while the user is actively typing a menu
+          const activeId = document.activeElement && document.activeElement.id;
+          const typingMenu = (activeId === 'menu-lunch-input' || activeId === 'menu-dinner-input');
+          if (!typingMenu) {
+            render();
+          } else {
+            renderTodaySummary();
+            renderWeekCards();
+            renderBoard();
+            renderShare();
+          }
+        } finally {
+          isApplyingRemote = false;
+        }
+      };
 
 
       // 한국 천주교 전례력 (2026.12.20 ~ 2027.01.03 확인된 축일)
@@ -1513,7 +1578,25 @@
       document.getElementById('btn-menu-prev-day').addEventListener('click', () => shiftSelectedDay(-1));
       document.getElementById('btn-menu-next-day').addEventListener('click', () => shiftSelectedDay(1));
       document.getElementById('btn-menu-pick-date').addEventListener('click', openDatePicker);
+      let menuAutoSaveTimer = null;
+      function scheduleMenuAutoSave() {
+        if (menuAutoSaveTimer) clearTimeout(menuAutoSaveTimer);
+        updateSaveIndicator('저장 중…');
+        menuAutoSaveTimer = setTimeout(() => {
+          const sel = getSelectedDate();
+          if (isMonday(sel.year, sel.month, sel.day)) return;
+          const key = dateKey(sel.year, sel.month, sel.day);
+          const l = document.getElementById('menu-lunch-input').value;
+          const dn = document.getElementById('menu-dinner-input').value;
+          setMenu(key, l, dn);
+          saveState();
+        }, 400);
+      }
+      document.getElementById('menu-lunch-input').addEventListener('input', scheduleMenuAutoSave);
+      document.getElementById('menu-dinner-input').addEventListener('input', scheduleMenuAutoSave);
+
       document.getElementById('btn-save-menu').addEventListener('click', () => {
+        if (menuAutoSaveTimer) clearTimeout(menuAutoSaveTimer);
         const sel = getSelectedDate();
         const key = dateKey(sel.year, sel.month, sel.day);
         const l = document.getElementById('menu-lunch-input').value;
@@ -1748,6 +1831,49 @@
       // 초기 렌더
       render();
     })();
+  </script>
+  <script type="module">
+    try {
+      const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+      const { getDatabase, ref, onValue, set } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyCVDCjlUSRZnM9-lw14T8vCU_zjNS3788w",
+        authDomain: "rectory-meal.firebaseapp.com",
+        databaseURL: "https://rectory-meal-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "rectory-meal",
+        storageBucket: "rectory-meal.firebasestorage.app",
+        messagingSenderId: "192551947078",
+        appId: "1:192551947078:web:2cb96266a6d9407be3b347"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const db = getDatabase(app);
+      const mealRef = ref(db, 'rectory_meal_x7k9p2');
+
+      let seeded = false;
+      window.__firebaseSync = {
+        connected: false,
+        push: (payload) => set(mealRef, payload)
+      };
+
+      onValue(mealRef, (snapshot) => {
+        window.__firebaseSync.connected = true;
+        const val = snapshot.val();
+        if (val && typeof val === 'object') {
+          if (typeof window.__applyRemoteMealData === 'function') {
+            window.__applyRemoteMealData(val);
+          }
+        } else if (!seeded && typeof window.__getLocalMealData === 'function') {
+          seeded = true;
+          set(mealRef, window.__getLocalMealData()).catch(() => {});
+        }
+      }, () => {
+        window.__firebaseSync.connected = false;
+      });
+    } catch (err) {
+      // Offline or restricted preview environment: fall back quietly to localStorage
+    }
   </script>
 </body>
 </html>
