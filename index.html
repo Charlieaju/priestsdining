@@ -493,7 +493,11 @@
   <script>
     (function () {
       const STORAGE_KEY = 'rectory_meal_planner_v5';
-      const TODAY = { year: 2026, month: 12, day: 29 };
+      function getSystemToday() {
+        const d = new Date();
+        return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
+      }
+      let TODAY = getSystemToday();
       const WEEKDAYS = ['주일', '월', '화', '수', '목', '금', '토'];
       const STATUS_ORDER = ['', 'eat', 'skip', 'maybe'];
       const STATUS_META = {
@@ -638,7 +642,7 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object' && parsed.entries) {
-              if (!parsed.selectedDate) parsed.selectedDate = { year: TODAY.year, month: TODAY.month, day: TODAY.day };
+              if (!parsed.selectedDate || parsed.tab === 'today') parsed.selectedDate = { year: TODAY.year, month: TODAY.month, day: TODAY.day };
               if (!parsed.menus) parsed.menus = {};
               stripRemovedMemos(parsed.entries);
               return parsed;
@@ -977,7 +981,10 @@
       }
 
       function openDatePicker() {
+        TODAY = getSystemToday();
         const sel = getSelectedDate();
+        const tBtn = document.getElementById('btn-date-modal-today');
+        if (tBtn) tBtn.textContent = '오늘(' + TODAY.month + '/' + TODAY.day + ')로 이동';
         document.getElementById('date-picker-input').value = dateKey(sel.year, sel.month, sel.day);
         renderDatePickerGrid(sel.year, sel.month, sel.day);
         const modal = document.getElementById('date-picker-modal');
@@ -1515,7 +1522,15 @@
       // 이벤트 바인딩
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.tab = btn.getAttribute('data-tab');
+          const nextTab = btn.getAttribute('data-tab');
+          state.tab = nextTab;
+          if (nextTab === 'today') {
+            TODAY = getSystemToday();
+            state.selectedDate = { year: TODAY.year, month: TODAY.month, day: TODAY.day };
+            state.year = TODAY.year;
+            state.month = TODAY.month;
+            lastCopySnapshot = null;
+          }
           saveState();
           render();
         });
@@ -1551,7 +1566,7 @@
       document.getElementById('btn-date-modal-today').addEventListener('click', () => {
         setSelectedDate(TODAY.year, TODAY.month, TODAY.day);
         closeDatePicker();
-        showToast('오늘(12/29 화)로 이동했습니다.');
+        showToast('오늘(' + TODAY.month + '/' + TODAY.day + ' ' + WEEKDAYS[getWeekday(TODAY.year, TODAY.month, TODAY.day)] + ')로 이동했습니다.');
       });
       document.getElementById('date-picker-input').addEventListener('change', (e) => {
         const val = e.target.value;
