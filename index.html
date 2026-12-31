@@ -642,7 +642,10 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object' && parsed.entries) {
-              if (!parsed.selectedDate || parsed.tab === 'today') parsed.selectedDate = { year: TODAY.year, month: TODAY.month, day: TODAY.day };
+              parsed.tab = 'today';
+              parsed.selectedDate = { year: TODAY.year, month: TODAY.month, day: TODAY.day };
+              parsed.year = TODAY.year;
+              parsed.month = TODAY.month;
               if (!parsed.menus) parsed.menus = {};
               stripRemovedMemos(parsed.entries);
               return parsed;
@@ -1188,7 +1191,7 @@
                   ${liturgicalBadgeHtml(key)}
                   ${isToday ? '<span class="rounded-full bg-[#2F5D50] px-2 py-0.5 text-[10px] font-bold text-white">오늘</span>' : ''}
                 </div>
-                <div class="text-[11px] font-medium text-[#706A5F]">
+                <div class="shrink-0 whitespace-nowrap text-[11px] font-medium text-[#706A5F]">
                   점심 ${getMealCountInfo(key, 'lunch').eat}명 · 저녁 ${getMealCountInfo(key, 'dinner').eat}명
                 </div>
               </div>
@@ -1836,6 +1839,20 @@
         confirmModal.classList.remove('flex');
         render();
         showToast(state.month + '월 기록을 초기화했습니다.');
+      });
+
+      // 앱을 다시 열거나 날짜가 바뀐 뒤 돌아왔을 때 자동으로 오늘 날짜 반영
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        const fresh = getSystemToday();
+        if (fresh.year !== TODAY.year || fresh.month !== TODAY.month || fresh.day !== TODAY.day) {
+          TODAY = fresh;
+          state.tab = 'today';
+          state.selectedDate = { year: TODAY.year, month: TODAY.month, day: TODAY.day };
+          state.year = TODAY.year;
+          state.month = TODAY.month;
+          render();
+        }
       });
 
       // 초기 렌더
